@@ -5,16 +5,16 @@ const T = 32; // 그림(아이콘, 땅 무늬)을 그릴 때 한 칸의 픽셀 �
 
 // 마당 지도 (30 x 22)
 // . 잔디  = 길  s 밭  w 연못  T 덤불  f 울타리  g 문(울타리)  c 닭장
-// H 집  D 현관문  M 우편함  S 상점  A 사과나무  l 가로등
+// H 아린이네 집  P 하린이네 집  D 현관문  M 우편함  S 상점  A 사과나무  l 가로등
 const OUT_MAP = [
   'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
   'T............................T',
-  'T.......A...HHHHH.......A....T',
-  'T...........HHHHH............T',
-  'T...........HHHHH............T',
-  'T...........HHDHHM...........T',
-  'T............l=..............T',
-  'T.............=....fffffffff.T',
+  'T.PPPPP.A...HHHHH.......A....T',
+  'T.PPPPP.....HHHHH............T',
+  'T.PPPPP.....HHHHH............T',
+  'T.PPDPP.....HHDHHM...........T',
+  'T..l=........l=..............T',
+  'T...===========....fffffffff.T',
   'T..ssssss.....=....f.....ccf.T',
   'T..ssssss.....=....f.......f.T',
   'T..ssssss.....=...=g.......f.T',
@@ -34,7 +34,8 @@ const OUT_MAP = [
 const MAPS = { out: { rows: OUT_MAP, w: OUT_MAP[0].length, h: OUT_MAP.length } };
 
 // 우리(동물 울타리) 안쪽 — 동물이 돌아다니는 곳 (단위: 칸, 동물 크기만큼 더 안쪽으로 들어가요)
-const PEN = { x0: 19.75, x1: 28.25, z0: 9.2, z1: 12.25 };
+// 울타리 기둥은 x 19.5와 27.5, z 7.5와 12.5에 서 있어요. 위쪽은 닭장 아래부터예요.
+const PEN = { x0: 19.75, x1: 27.25, z0: 9.2, z1: 12.25 };
 
 // ================= 집 구조 =================
 // 집 주인이 그려 준 그림대로 만든 집이에요.
@@ -47,7 +48,8 @@ const PEN = { x0: 19.75, x1: 28.25, z0: 9.2, z1: 12.25 };
 // onWalls: 벽에 붙이는 창문(window), 시계(clock), 그림(picture). side 쪽 벽의 방 안쪽 면에 붙어요.
 // furniture: { type, x, z, face } — (x, z)는 가구의 왼쪽 위 칸, face는 가구 앞면이 보는 쪽 (기본 S).
 //   크기는 FURNI에 있어요. face가 E나 W면 가로와 세로가 바뀌어요. w, d로 크기를, color로 색을 바꿀 수 있어요.
-//   who를 쓰면 다른 식구의 침대예요(아린이는 아린방 침대에서 자요). use: ''이면 아무 일도 안 해요.
+//   who를 쓰면 그 식구의 침대예요. who가 없는 침대는 아린이 침대(아린방)이고, who가 '하린'이면 하린이 침대예요.
+//   use: ''이면 아무 일도 안 해요.
 const HOUSE = {
   plan: [
     '          LLLLLL      ',
@@ -171,6 +173,87 @@ const HOUSE = {
   ],
 };
 
+// ================= 하린이네 집 (투룸) =================
+// 분홍 돼지 하린이가 사는 방 두 개짜리 집이에요. 마당 왼쪽 분홍 지붕 집으로 들어가요.
+// 위쪽에 하린방과 작은방, 가운데 거실, 왼쪽 아래 부엌, 오른쪽에 화장실이 있어요. 현관은 아래 가운데예요.
+const HOUSE2 = {
+  plan: [
+    'PPPPPQQQQQQ',
+    'PPPPPQQQQQQ',
+    'PPPPPQQQQQQ',
+    'LLLLLLLLBBB',
+    'LLLLLLLLBBB',
+    'KKKKLLLLBBB',
+    'KKKKLEELBBB',
+  ],
+  rooms: {
+    P: { name: '하린방', floor: 'carpet', wall: '#FFE0EA' },
+    Q: { name: '작은방', floor: 'wood', wall: '#E3F0FF' },
+    L: { name: '거실', floor: 'wood2', wall: '#FFF3D6' },
+    K: { name: '부엌', floor: 'tile', wall: '#FFF1C9' },
+    B: { name: '화장실', floor: 'bath', wall: '#D6EEF7' },
+    E: { name: '현관', floor: 'stone', wall: '#F1E6D4' },
+  },
+  open: ['LK', 'LE'],
+  doors: [
+    { x: 2, z: 2, side: 'S' },  // 하린방 - 거실
+    { x: 7, z: 2, side: 'S' },  // 작은방 - 거실
+    { x: 8, z: 4, side: 'W' },  // 화장실 - 거실
+  ],
+  entrance: { x: 5, z: 6, side: 'S' },
+  onWalls: [
+    { type: 'window', x: 2, z: 0, side: 'N' },
+    { type: 'picture', x: 0, z: 2, side: 'W' },
+    { type: 'window', x: 7, z: 0, side: 'N' },
+    { type: 'clock', x: 8, z: 0, side: 'N' },
+    { type: 'window', x: 10, z: 1, side: 'E' },
+    { type: 'clock', x: 1, z: 3, side: 'N' },
+    { type: 'picture', x: 5, z: 3, side: 'N' },
+    { type: 'window', x: 0, z: 5, side: 'W' },
+    { type: 'window', x: 10, z: 4, side: 'E' },
+  ],
+  furniture: [
+    // 하린방
+    { type: 'bed', x: 0, z: 0, who: '하린', color: '#FFB3C7' },
+    { type: 'lamp', x: 1, z: 0 },
+    { type: 'wardrobe', x: 3, z: 0 },
+    { type: 'rug', x: 1, z: 1, w: 3, d: 1, color: '#FFD3E0' },
+    { type: 'plant', x: 4, z: 2 },
+    // 작은방
+    { type: 'bookshelf', x: 5, z: 0 },
+    { type: 'radio', x: 8, z: 0 },
+    { type: 'desk', x: 9, z: 0 },
+    { type: 'rug', x: 6, z: 1, w: 3, d: 1, color: '#BFE3F5' },
+    { type: 'plant', x: 10, z: 2 },
+    // 거실 (텔레비전과 소파, 식탁)
+    { type: 'tv', x: 0, z: 3, face: 'E' },
+    { type: 'rug', x: 1, z: 3, w: 2, d: 2, color: '#FFE7A8' },
+    { type: 'sofa', x: 3, z: 3, face: 'W', color: '#F7A8BE', color2: '#FFD0DC' },
+    { type: 'table', x: 5, z: 4 },
+    { type: 'plant', x: 6, z: 3 },
+    // 부엌
+    { type: 'fridge', x: 0, z: 6, face: 'N' },
+    { type: 'counter', x: 1, z: 6, face: 'N' },
+    { type: 'stove', x: 2, z: 6, face: 'N' },
+    { type: 'plant', x: 3, z: 6 },
+    // 화장실
+    { type: 'toilet', x: 9, z: 3 },
+    { type: 'washbasin', x: 10, z: 3 },
+    { type: 'mat', x: 9, z: 4, w: 1, d: 1, color: '#BFE3F5', color2: '#FFFFFF' },
+    { type: 'bathtub', x: 8, z: 6, face: 'N' },
+    { type: 'shower', x: 10, z: 6, face: 'N' },
+    // 현관
+    { type: 'shoes', x: 6, z: 6, face: 'W' },
+    { type: 'mat', x: 5, z: 6, w: 1, d: 1 },
+  ],
+};
+
+// 집 목록 — 집 안 장면 이름, 집 구조, 주인, 마당 현관문 자리(door)와 나오면 서는 곳(out)
+const HOMES = {
+  in: { plan: HOUSE, owner: '아린', name: '아린이네 집', door: { x: 14.5, z: 6.0 }, out: { x: 14.5, z: 6.7 } },
+  in2: { plan: HOUSE2, owner: '하린', name: '하린이네 집', door: { x: 4.5, z: 6.0 }, out: { x: 4.5, z: 6.7 } },
+};
+
 // 가구 목록 — n 이름, w·d 크기(앞면이 S일 때 가로·세로 칸), h 높이, use 할 수 있는 일
 // use: bed 잠, closet 옷장, radio 라디오, tv 텔레비전, cook 요리, eat 냉장고, table 식탁, toilet 변기,
 //      wash 손 씻기, bath 목욕, shower 샤워, sofa 쉬기, pot 화분, desk 일기, books 책, laundry 빨래, store 창고
@@ -223,7 +306,8 @@ const ITEMS = {
   egg:  { n: '달걀', t: 'animal', sell: 30, d: '닭이 낳은 따끈한 달걀.' },
   milk: { n: '우유', t: 'animal', sell: 45, food: 8, drink: 1, d: '소에게서 짠 고소한 우유.' },
   wool: { n: '양털', t: 'animal', sell: 90, d: '몽실몽실 부드러운 양털.' },
-  feed: { n: '동물 사료', t: 'feed', buy: 5, d: '닭, 소, 양에게 주는 먹이.' },
+  mushroom: { n: '버섯', t: 'animal', sell: 70, d: '돼지가 코로 킁킁 찾아낸 향긋한 버섯.' },
+  feed: { n: '동물 사료', t: 'feed', buy: 5, d: '닭, 소, 양, 돼지에게 주는 먹이.' },
 
   fried_egg:       { n: '달걀프라이', t: 'dish', sell: 55, food: 25, en: 5, d: '노른자가 동그란 달걀프라이.' },
   bread:           { n: '갓 구운 빵', t: 'dish', sell: 65, food: 30, en: 5, d: '밀로 구운 폭신한 빵.' },
@@ -235,6 +319,7 @@ const ITEMS = {
   strawberry_milk: { n: '딸기 우유', t: 'dish', sell: 170, food: 20, en: 20, drink: 1, d: '분홍빛 딸기 우유.' },
   apple_pie:       { n: '사과 파이', t: 'dish', sell: 190, food: 60, en: 15, d: '바삭하고 달콤한 사과 파이.' },
   pumpkin_soup:    { n: '호박죽', t: 'dish', sell: 300, food: 60, en: 20, d: '노랗고 부드러운 호박죽.' },
+  mushroom_soup:   { n: '버섯 수프', t: 'dish', sell: 220, food: 45, en: 12, d: '돼지가 찾은 버섯으로 끓인 크림 수프.' },
 };
 
 const ITEM_ORDER = Object.keys(ITEMS);
@@ -258,8 +343,10 @@ const ANIMALS = {
     names: ['음메', '얼룩이', '초코', '두부'] },
   sheep:   { n: '양', prod: 'wool', h: 10, price: 300, verb: '양털 깎기',
     names: ['몽실이', '뭉게', '구름이', '솜사탕'] },
+  pig:     { n: '돼지', prod: 'mushroom', h: 9, price: 250, verb: '버섯 받기',
+    names: ['꿀꿀이', '분홍이', '도토리', '말랑이', '포동이'] },
 };
-const MAX_ANIMALS = 8;
+const MAX_ANIMALS = 10;
 
 // ---------- 요리 ----------
 const RECIPES = [
@@ -273,12 +360,14 @@ const RECIPES = [
   { id: 'strawberry_milk', need: { strawberry: 2, milk: 1 } },
   { id: 'apple_pie', need: { apple: 2, wheat: 1, egg: 1 } },
   { id: 'pumpkin_soup', need: { pumpkin: 1, milk: 1 } },
+  { id: 'mushroom_soup', need: { mushroom: 2, milk: 1 } },
 ];
 
 // ---------- 꾸미기 ----------
 const ACCS = {
   none:    { n: '안 꾸미기', price: 0 },
   bow:     { n: '분홍 리본', price: 0 },
+  ribbon:  { n: '하늘 리본', price: 0 },
   flower:  { n: '꽃 머리핀', price: 80 },
   straw:   { n: '밀짚모자', price: 120 },
   beanie:  { n: '털모자', price: 150 },
@@ -302,6 +391,7 @@ const LETTERS = [
   { from: '엄마 오리', text: '밤늦게까지 깨어 있으면 피곤해진단다. 졸리면 침대에서 푹 자렴. 사과 파이는 엄마가 제일 좋아하는 요리야!', gift: { apple: 2 } },
 ];
 const LETTER_EXTRA = [
+  { from: '하린', text: '아린아, 마당 왼쪽 분홍 지붕 집이 우리 집이야. 놀러 와! 울타리 안 돼지들은 코로 버섯을 잘 찾아. 꿀꿀!', gift: { feed: 3 } },
   { from: '엄마 오리', text: '오늘도 씩씩하게! 아침밥은 꼭 챙겨 먹으렴.', gift: { egg: 1 } },
   { from: '개굴 아저씨', text: '개굴~ 오늘의 추천 씨앗은 당근이에요. 당근 수프가 인기 만점이랍니다.', gift: { seed_carrot: 2 } },
   { from: '엄마 오리', text: '연못에서 수영하면 몸도 마음도 개운해진단다. 물장구도 쳐 보렴!', gift: { coins: 40 } },

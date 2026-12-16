@@ -65,19 +65,21 @@ const Fx = (() => {
   let puddle = null;
   function spill(x, y, z) { puddle.visible = true; puddle.position.set(x, y + 0.015, z); puddle.userData.life = 4; }
 
-  // ---------- 고르기 표시 ----------
-  let marker = null, markKey = '';
+  // ---------- 고르기 표시 (아이마다 하나: 0 아린이 흰색, 1 하린이 분홍) ----------
+  const markers = [], markKeys = [];
   function rrPath(p, w, d, r) {
     p.moveTo(-w / 2 + r, -d / 2); p.lineTo(w / 2 - r, -d / 2); p.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r);
     p.lineTo(w / 2, d / 2 - r); p.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2); p.lineTo(-w / 2 + r, d / 2);
     p.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r); p.lineTo(-w / 2, -d / 2 + r); p.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2);
     return p;
   }
-  function mark(m) {
-    if (!m) { marker.visible = false; markKey = ''; return; }
+  function mark(i, m) {
+    const marker = markers[i];
+    if (!marker) return;
+    if (!m) { marker.visible = false; markKeys[i] = ''; return; }
     const key = [m.round ? 'o' : 'r', m.w.toFixed(2), m.d.toFixed(2)].join(':');
-    if (key !== markKey) {
-      markKey = key;
+    if (key !== markKeys[i]) {
+      markKeys[i] = key;
       marker.geometry.dispose();
       if (m.round) marker.geometry = new THREE.RingGeometry(m.w / 2 - 0.05, m.w / 2 + 0.02, 40);
       else {
@@ -87,7 +89,7 @@ const Fx = (() => {
       }
     }
     marker.visible = true;
-    marker.position.set(m.x, m.y + 0.015, m.z);
+    marker.position.set(m.x, m.y + 0.015 + i * 0.004, m.z);
   }
 
   // ---------- 비와 반딧불이 ----------
@@ -155,20 +157,26 @@ const Fx = (() => {
     ovl.appendChild(el);
     floats.push({ el, x, y, z, life: 1.4 });
   }
-  let prompt = null, promptText = '', promptW = 0;
-  function showPrompt(tg) {
-    if (!tg || !tg.at) { prompt.hidden = true; return; }
-    if (tg.label !== promptText) {
-      promptText = tg.label;
-      prompt.querySelector('span').textContent = tg.label;
-      prompt.hidden = false;
-      promptW = prompt.offsetWidth;
+  // 앞에 있는 것 이름표 (아이마다 하나). 둘이 같은 자리면 하린이 것을 조금 아래로 내려요.
+  const prompts = [];
+  function showPrompt(i, tg) {
+    const P = prompts[i];
+    if (!P) return;
+    if (!tg || !tg.at) { P.el.hidden = true; P.on = false; return; }
+    if (tg.label !== P.text) {
+      P.text = tg.label;
+      P.el.querySelector('span').textContent = tg.label;
+      P.el.hidden = false;
+      P.w = P.el.offsetWidth;
     }
-    prompt.hidden = false;
+    P.el.hidden = false;
     const p = project(tg.at[0], tg.at[1], tg.at[2]);
-    const x = Math.max(promptW / 2 + 6, Math.min(size.w - promptW / 2 - 6, p.x));
-    const y = Math.max(96, Math.min(size.h - 44, p.y));
-    prompt.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
+    const x = Math.max(P.w / 2 + 6, Math.min(size.w - P.w / 2 - 6, p.x));
+    let y = Math.max(96, Math.min(size.h - 44, p.y));
+    const o = prompts[0];
+    if (i > 0 && o.on && Math.abs(o.x - x) < (o.w + P.w) / 2 && Math.abs(o.y - y) < 30) y = o.y + 32;
+    P.on = true; P.x = x; P.y = y;
+    P.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`;
   }
   const bubs = [];
   // 말풍선: list = [{ icon, x, y, z, faint }]
@@ -217,7 +225,7 @@ const Fx = (() => {
       puddle.material.opacity = Math.min(0.6, puddle.userData.life / 2);
       if (puddle.userData.life <= 0) puddle.visible = false;
     }
-    if (marker.visible) marker.material.opacity = 0.55 + Math.sin(t * 6) * 0.3;
+    for (const m of markers) if (m.visible) m.material.opacity = 0.55 + Math.sin(t * 6) * 0.3;
     for (let i = floats.length - 1; i >= 0; i--) {
       const f = floats[i];
       f.life -= dt; f.y += dt * 0.55;
@@ -257,17 +265,24 @@ const Fx = (() => {
     puddle = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24), new THREE.MeshBasicMaterial({ color: '#F5D860', transparent: true, depthWrite: false }));
     puddle.rotation.x = -Math.PI / 2; puddle.scale.set(1, 0.6, 1); puddle.visible = false; puddle.userData = {};
     scene.add(puddle);
-    marker = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.45, 8), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, depthWrite: false }));
-    marker.rotation.x = -Math.PI / 2;
-    marker.visible = false;
-    marker.renderOrder = 4;
-    scene.add(marker);
+    for (const col of ['#FFFFFF', '#FF9DB8']) {
+      const marker = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.45, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false }));
+      marker.rotation.x = -Math.PI / 2;
+      marker.visible = false;
+      marker.renderOrder = 4;
+      scene.add(marker);
+      markers.push(marker);
+      markKeys.push('');
+    }
     makeWeather();
-    prompt = document.createElement('div');
-    prompt.className = 'prompt';
-    prompt.hidden = true;
-    prompt.innerHTML = '<i>A</i><span></span>';
-    ovl.appendChild(prompt);
+    for (let i = 0; i < 2; i++) {
+      const el = document.createElement('div');
+      el.className = i ? 'prompt p2' : 'prompt';
+      el.hidden = true;
+      el.innerHTML = '<i>A</i><span></span>';
+      ovl.appendChild(el);
+      prompts.push({ el, text: '', w: 0, x: 0, y: 0, on: false });
+    }
   }
   return { init, burst, ring, spill, mark, weather, float, showPrompt, bubbles, update, clear, project, size, TEX };
 })();

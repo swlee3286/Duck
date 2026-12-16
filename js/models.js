@@ -1,5 +1,5 @@
 'use strict';
-// 아린이의 오리 마을 — 3D 캐릭터 (아린이, 닭, 소, 양, 개굴 아저씨)와 작물
+// 아린이의 오리 마을 — 3D 캐릭터 (아린이, 하린이, 닭, 소, 양, 돼지, 개굴 아저씨)와 작물
 
 const Models = (() => {
   const { Kit, VCM, lam, TAU } = Kit3;
@@ -9,11 +9,13 @@ const Models = (() => {
   // ================= 아린이 =================
   const D = { body: '#FFD84A', light: '#FFF2B0', shade: '#F5C232', beak: '#FF9636', beakD: '#E8742A', feet: '#FF8A2A', eye: '#2B1D14', cheek: '#FF9AB0' };
   const HAT = { straw: 1, beanie: 1, crown: 1 };
+  const bowOf = (c1, c2) => () => at(grp(new Kit()
+    .sph(c1, -0.07, 0, 0, 0.075, 0.05, 0.035, 0, 0, 0.35)
+    .sph(c1, 0.07, 0, 0, 0.075, 0.05, 0.035, 0, 0, -0.35)
+    .sph(c2, 0, 0, 0.012, 0.032, 0.034, 0.03).mesh(false)), 0.12, 0.19, 0.07);
   const ACC = {
-    bow: () => at(grp(new Kit()
-      .sph('#FF6FA5', -0.07, 0, 0, 0.075, 0.05, 0.035, 0, 0, 0.35)
-      .sph('#FF6FA5', 0.07, 0, 0, 0.075, 0.05, 0.035, 0, 0, -0.35)
-      .sph('#E04E86', 0, 0, 0.012, 0.032, 0.034, 0.03).mesh(false)), 0.12, 0.19, 0.07),
+    bow: bowOf('#FF6FA5', '#E04E86'),
+    ribbon: bowOf('#6FC3F0', '#3E9AD6'),
     flower: () => {
       const k = new Kit();
       for (let i = 0; i < 5; i++) { const a = i * TAU / 5; k.sph('#FF8FBF', Math.cos(a) * 0.045, Math.sin(a) * 0.045, 0, 0.034, 0.034, 0.016); }
@@ -81,24 +83,33 @@ const Models = (() => {
     const jaw = at(new THREE.Group(), 0, -0.075, 0.17);
     jaw.add(new Kit().sph(D.beakD, 0, -0.008, 0.07, 0.1, 0.03, 0.095).mesh(false));
     head.add(jaw);
+    const { eyes, arcs } = eyesOf(head, 0.03, 0.205);
+    const footGeo = new Kit().sph(D.feet, 0, 0.03, 0.05, 0.085, 0.032, 0.13).geometry();
+    const feet = [-1, 1].map(s => { const m = at(new THREE.Mesh(footGeo, VCM), s * 0.12, 0, 0); root.add(m); return m; });
+    const can = wateringCan(root);
+    return { root, body, head, jaw, wings, feet, eyes, arcs, torso, tuft, can, setAcc: accSlot(head, tuft), eyeY: 0.02 };
+  }
+  // 눈 (뜬 눈과 웃는/감은 눈 반달). y, z는 머리 가운데에서 눈까지
+  function eyesOf(head, y, z) {
     const eyeGeo = new Kit().sph(D.eye, 0, 0, 0, 0.04, 0.056, 0.028).sph('#FFFFFF', 0.012, 0.022, 0.022, 0.013, 0.013, 0.008).geometry();
     const eyes = [-1, 1].map(s => {
-      const m = at(new THREE.Mesh(eyeGeo, VCM), s * 0.095, 0.03, 0.205);
+      const m = at(new THREE.Mesh(eyeGeo, VCM), s * 0.095, y, z);
       m.rotation.y = s * 0.38;
       head.add(m);
       return m;
     });
     const arcGeo = new THREE.TorusGeometry(0.036, 0.011, 6, 12, Math.PI);
     const arcs = [-1, 1].map(s => {
-      const m = at(new THREE.Mesh(arcGeo, lam(D.eye)), s * 0.095, 0.02, 0.214);
+      const m = at(new THREE.Mesh(arcGeo, lam(D.eye)), s * 0.095, y - 0.01, z + 0.009);
       m.rotation.y = s * 0.38;
       m.visible = false;
       head.add(m);
       return m;
     });
-    const footGeo = new Kit().sph(D.feet, 0, 0.03, 0.05, 0.085, 0.032, 0.13).geometry();
-    const feet = [-1, 1].map(s => { const m = at(new THREE.Mesh(footGeo, VCM), s * 0.12, 0, 0); root.add(m); return m; });
-    // 물뿌리개
+    return { eyes, arcs };
+  }
+  // 물뿌리개
+  function wateringCan(root) {
     const can = at(new THREE.Group(), 0.2, 0.3, 0.3);
     can.add(new Kit()
       .cyl('#5BB4E5', 0.075, 0.12, 0, 0, 0, 1, 16)
@@ -107,18 +118,69 @@ const Models = (() => {
       .mesh(false));
     can.visible = false;
     root.add(can);
+    return can;
+  }
+  // 머리에 쓰는 꾸미기 (모자를 쓰면 머리 깃털은 숨겨요)
+  function accSlot(head, tuft) {
     const accG = new THREE.Group();
     head.add(accG);
     const accs = {};
     let curAcc = null;
-    function setAcc(id) {
+    return function setAcc(id) {
       if (id === curAcc) return;
       curAcc = id;
       for (const k in accs) accs[k].visible = false;
       if (ACC[id]) { if (!accs[id]) accG.add(accs[id] = ACC[id]()); accs[id].visible = true; }
       tuft.visible = !HAT[id];
+    };
+  }
+
+  // ================= 하린이 (두 발로 걷는 분홍 돼지) =================
+  // 아린이와 같은 부품(몸, 팔, 머리, 입, 눈, 발)을 써서 poseDuck으로 똑같이 움직여요.
+  const PG = { body: '#FFB8C9', light: '#FFD9E2', shade: '#F7A0B6', snout: '#FF97AF', nose: '#C9607C', hoof: '#E58DA4', ear: '#F59AB1', earIn: '#FFD0DC', cheek: '#FF7F9F' };
+  function pigChar() {
+    const root = new THREE.Group(), body = new THREE.Group();
+    root.add(body);
+    const torso = new Kit()
+      .sph(PG.body, 0, 0.3, -0.02, 0.3, 0.27, 0.31, 0, 0, 0, 2)
+      .sph(PG.light, 0, 0.27, 0.1, 0.24, 0.2, 0.23, 0, 0, 0, 2)
+      .torus(PG.shade, 0.055, 0.017, 0, 0.36, -0.34, 0, 0, 0, Math.PI * 1.6)
+      .mesh(false);
+    body.add(torso);
+    const wings = [-1, 1].map(s => {
+      const g = at(new THREE.Group(), s * 0.27, 0.44, 0.0);
+      g.add(new Kit().sph(PG.shade, s * 0.03, -0.12, 0.02, 0.075, 0.15, 0.085, 0, 0, s * 0.15)
+        .sph(PG.hoof, s * 0.05, -0.25, 0.03, 0.06, 0.045, 0.065).mesh(false));
+      body.add(g);
+      return g;
+    });
+    const head = at(new THREE.Group(), 0, 0.66, 0.03);
+    body.add(head);
+    const hk = new Kit()
+      .sph(PG.body, 0, 0, 0, 0.255, 0.235, 0.235, 0, 0, 0, 2)
+      .cyl(PG.snout, 0.09, 0.09, 0, -0.075, 0.225, 1, 18, Math.PI / 2, 0, 0)
+      .sph(PG.nose, -0.032, -0.075, 0.272, 0.017, 0.026, 0.008).sph(PG.nose, 0.032, -0.075, 0.272, 0.017, 0.026, 0.008)
+      .sph(PG.cheek, -0.165, -0.06, 0.16, 0.05, 0.035, 0.025, 0, -0.75, 0)
+      .sph(PG.cheek, 0.165, -0.06, 0.16, 0.05, 0.035, 0.025, 0, 0.75, 0);
+    // 세모난 귀
+    for (const s of [-1, 1]) {
+      hk.put(Kit3.cylGeo(0, 4), PG.ear, s * 0.175, 0.19, -0.03, 0.085, 0.15, 0.035, 0.35, s * 0.25, -s * 0.6)
+        .put(Kit3.cylGeo(0, 4), PG.earIn, s * 0.172, 0.18, -0.005, 0.055, 0.1, 0.02, 0.35, s * 0.25, -s * 0.6);
     }
-    return { root, body, head, jaw, wings, feet, eyes, arcs, torso, tuft, can, setAcc };
+    head.add(hk.mesh(false));
+    const tuft = new Kit()
+      .sph(PG.shade, 0, 0.24, 0.02, 0.045, 0.07, 0.045, 0.4, 0, 0)
+      .sph(PG.shade, 0.04, 0.255, -0.03, 0.03, 0.05, 0.03, 0.2, 0, -0.6)
+      .mesh(false);
+    head.add(tuft);
+    const jaw = at(new THREE.Group(), 0, -0.145, 0.17);
+    jaw.add(new Kit().sph('#E0607E', 0, 0, 0.05, 0.05, 0.02, 0.04).mesh(false));
+    head.add(jaw);
+    const { eyes, arcs } = eyesOf(head, 0.045, 0.2);
+    const footGeo = new Kit().sph(PG.hoof, 0, 0.035, 0.04, 0.08, 0.04, 0.11).geometry();
+    const feet = [-1, 1].map(s => { const m = at(new THREE.Mesh(footGeo, VCM), s * 0.12, 0, 0); root.add(m); return m; });
+    const can = wateringCan(root);
+    return { root, body, head, jaw, wings, feet, eyes, arcs, torso, tuft, can, setAcc: accSlot(head, tuft), eyeY: 0.035 };
   }
 
   // o: t, walk, moving, swim, quack, flap, happy, blink, sleepy, mode(stand/sit/lie/bath), acc, can
@@ -152,7 +214,8 @@ const Models = (() => {
     const closed = mode === 'lie' || o.closed;
     const happy = !closed && o.happy;
     for (const e of d.eyes) { e.visible = !closed && !happy; e.scale.y = o.blink ? 0.12 : 1; }
-    for (const a of d.arcs) { a.visible = closed || happy; a.rotation.z = closed ? Math.PI : 0; a.position.y = closed ? 0.045 : 0.02; }
+    const ey = d.eyeY === undefined ? 0.02 : d.eyeY;
+    for (const a of d.arcs) { a.visible = closed || happy; a.rotation.z = closed ? Math.PI : 0; a.position.y = closed ? ey + 0.025 : ey; }
     d.can.visible = !!o.can;
     d.can.rotation.x = o.can ? 0.75 + Math.sin(t * 10) * 0.06 : 0;
   }
@@ -242,7 +305,30 @@ const Models = (() => {
     const lg = legs(root, '#3A302C', [[-0.13, 0.17], [0.13, 0.17], [-0.13, -0.17], [0.13, -0.17]], 0.045, 0.3);
     return { kind: 'sheep', root, body, head, legs: lg, wool, top: 0.95, r: 0.34 };
   }
-  const ANIMAL_MODEL = { chicken, cow, sheep };
+  function pig() {
+    const root = new THREE.Group(), body = new THREE.Group();
+    root.add(body);
+    body.add(new Kit()
+      .sph(PG.body, 0, 0.37, -0.02, 0.27, 0.24, 0.36, 0, 0, 0, 2)
+      .sph(PG.light, 0, 0.3, 0.04, 0.2, 0.15, 0.27)
+      .mesh(false));
+    const tail = at(new THREE.Group(), 0, 0.44, -0.37);
+    tail.add(new Kit().torus(PG.shade, 0.05, 0.016, 0, 0.0, -0.03, 0, Math.PI / 2, 0, Math.PI * 1.6).mesh(false));
+    body.add(tail);
+    const head = at(new THREE.Group(), 0, 0.47, 0.33);
+    const hk = new Kit()
+      .sph(PG.body, 0, 0.02, 0.02, 0.2, 0.19, 0.19, 0, 0, 0, 2)
+      .cyl(PG.snout, 0.08, 0.08, 0, -0.03, 0.2, 1, 14, Math.PI / 2, 0, 0)
+      .sph(PG.nose, -0.028, -0.03, 0.242, 0.014, 0.021, 0.007).sph(PG.nose, 0.028, -0.03, 0.242, 0.014, 0.021, 0.007)
+      .sph('#2B1D14', 0.085, 0.07, 0.155, 0.022, 0.028, 0.014).sph('#2B1D14', -0.085, 0.07, 0.155, 0.022, 0.028, 0.014)
+      .sph(PG.cheek, 0.13, -0.03, 0.12, 0.035, 0.022, 0.015, 0, 0.7, 0).sph(PG.cheek, -0.13, -0.03, 0.12, 0.035, 0.022, 0.015, 0, -0.7, 0);
+    for (const s of [-1, 1]) hk.put(Kit3.cylGeo(0, 4), PG.ear, s * 0.13, 0.17, 0.0, 0.07, 0.12, 0.03, 0.5, s * 0.2, -s * 0.55);
+    head.add(hk.mesh(false));
+    body.add(head);
+    const lg = legs(root, PG.body, [[-0.14, 0.2], [0.14, 0.2], [-0.14, -0.2], [0.14, -0.2]], 0.06, 0.2, PG.hoof);
+    return { kind: 'pig', root, body, head, legs: lg, tail, top: 0.8, r: 0.34 };
+  }
+  const ANIMAL_MODEL = { chicken, cow, sheep, pig };
   // o: t, moving, walk, peck, eat, hop, sheared
   function poseAnimal(m, o) {
     const sw = o.moving ? Math.sin(o.walk) : 0;
@@ -254,7 +340,8 @@ const Models = (() => {
       m.legs[0].rotation.x = sw * 0.5; m.legs[1].rotation.x = -sw * 0.5;
     } else {
       m.body.rotation.z = sw * 0.03;
-      m.head.rotation.x = o.eat ? 0.55 + Math.sin(o.t * 6) * 0.08 : Math.sin(o.t * 1.3) * 0.05;
+      m.head.rotation.x = o.eat || o.peck ? 0.55 + Math.sin(o.t * (o.peck ? 9 : 6)) * 0.08 : Math.sin(o.t * 1.3) * 0.05;
+      if (m.tail) m.tail.rotation.z = Math.sin(o.t * (o.moving ? 14 : 5)) * 0.45;
       m.legs.forEach((l, i) => { l.rotation.x = (i === 0 || i === 3 ? sw : -sw) * 0.35; });
       if (m.wool) { const s = o.sheared ? 0.72 : 1; m.wool.scale.setScalar(s); m.wool.position.y = o.sheared ? 0.44 : 0.46; }
     }
@@ -365,5 +452,5 @@ const Models = (() => {
     return (cropCache[key] = k.geometry());
   }
 
-  return { duck, poseDuck, ANIMAL_MODEL, poseAnimal, frog, poseFrog, cropGeo, HAT };
+  return { duck, pigChar, poseDuck, ANIMAL_MODEL, poseAnimal, frog, poseFrog, cropGeo, HAT };
 })();

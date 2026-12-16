@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>아린이의 오리 마을</title>
-<meta name="claude:search" content="노란 오리 아린이가 사는 집과 마당을 화면 가득 3D로 보여 주는 아늑한 생활 시뮬레이션 게임으로, 모래빛 땅과 각진 로우폴리 나무, 길게 드리운 햇빛 그림자 위에 반투명한 흰 카드 화면이 떠 있습니다. 집에는 현관과 복도, 석원방과 아린방, 창고, 텔레비전과 소파가 있는 거실, 식탁이 있는 부엌과 가스레인지 뒤 세탁실, 욕실, 오른쪽 통로 끝에 화장실과 옷장이 딸린 안방이 있습니다. 밭에 씨앗을 심어 물을 주고 수확하며, 닭·소·양을 돌보고, 요리하고 씻고 침대에서 잡니다. 해가 뜨고 지는 하루와 비 오는 날, 밤의 반딧불이가 있는 동물 마을 풍 힐링 농장 게임입니다.">
+<meta name="claude:search" content="노란 오리 아린이가 사는 집과 마당을 화면 가득 3D로 보여 주는 아늑한 생활 시뮬레이션 게임으로, 모래빛 땅과 각진 로우폴리 나무, 길게 드리운 햇빛 그림자 위에 반투명한 흰 카드 화면이 떠 있습니다. 한 화면에서 두 사람이 함께 할 수 있어서, 두 번째 사람은 하늘 리본을 단 분홍 돼지 하린이를 방향키나 오른쪽 조이스틱으로 움직입니다. 아린이네 집에는 현관과 복도, 석원방과 아린방, 창고, 텔레비전과 소파가 있는 거실, 식탁이 있는 부엌과 가스레인지 뒤 세탁실, 욕실, 오른쪽 통로 끝에 화장실과 옷장이 딸린 안방이 있고, 마당 왼쪽에는 분홍 지붕의 투룸 집인 하린이네 집(하린방, 작은방, 거실, 부엌, 화장실)이 있습니다. 밭에 씨앗을 심어 물을 주고 수확하며, 울타리 안의 닭·소·돼지를 돌보고 돼지가 찾아 준 버섯으로 수프를 끓이고, 씻고 침대에서 잡니다. 해가 뜨고 지는 하루와 비 오는 날, 밤의 반딧불이가 있는 동물 마을 풍 힐링 농장 게임입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
@@ -17,7 +17,10 @@
   <div class="fade" id="fade"></div>
 
   <claude-header class="top">
-    <div class="card needs" id="needs" aria-label="아린이 상태"></div>
+    <div class="needsBox" id="needsBox">
+      <div class="card needs" id="needs" aria-label="아린이 상태"></div>
+      <div class="card needs p2" id="needs2" aria-label="하린이 상태" hidden></div>
+    </div>
     <span class="sp"></span>
     <div class="card clock">
       <div><b id="hDay">1일째</b> <span id="hTime">오전 7:00</span></div>
@@ -34,12 +37,18 @@
       <button id="btnSeed" class="tool" type="button"><img id="seedImg" alt=""><span id="seedTxt">씨앗</span></button>
       <button id="btnBag" class="tool" type="button"><span aria-hidden="true">🎒</span>가방</button>
       <button id="btnDiary" class="tool" type="button"><span aria-hidden="true">📔</span>일기장</button>
+      <button id="btnDuo" class="tool duo" type="button" aria-pressed="false" aria-label="하린이와 둘이 하기"><span aria-hidden="true">🐷</span><em>둘이 하기</em></button>
       <button id="btnSound" class="tool ico" type="button" aria-pressed="true" aria-label="소리">🔊</button>
       <button id="btnHelp" class="tool ico" type="button" aria-label="도움말">?</button>
     </nav>
     <div class="ab">
-      <button id="btnB" class="round b" type="button" aria-label="꽥">꽥</button>
-      <button id="btnA" class="round a" type="button" aria-label="행동하기">A</button>
+      <button id="btnB" class="round b" type="button" aria-label="아린이 꽥">꽥</button>
+      <button id="btnA" class="round a" type="button" aria-label="아린이 행동하기">A</button>
+    </div>
+    <div class="stick stick2" id="stick2" aria-label="하린이 이동 조이스틱"><div class="knob" id="knob2"></div></div>
+    <div class="ab ab2">
+      <button id="btnB2" class="round b" type="button" aria-label="하린이 꿀꿀">꿀</button>
+      <button id="btnA2" class="round a" type="button" aria-label="하린이 행동하기">A</button>
     </div>
   </div>
 
@@ -65,9 +74,14 @@
       <ul class="howto">
         <li><span aria-hidden="true">🌿</span>이동 — WASD / 방향키 (모바일은 조이스틱)</li>
         <li><span aria-hidden="true">✨</span>행동 — 스페이스 또는 A 버튼 · 꽥은 Q</li>
+        <li><span aria-hidden="true">🐷</span>둘이 하기 — 하린이는 방향키와 Enter (태블릿은 오른쪽 조이스틱)</li>
         <li><span aria-hidden="true">🌱</span>밭 가꾸기 · 동물 돌보기 · 요리 · 씻기 · 잠자기</li>
         <li><span aria-hidden="true">💾</span>진행 상황은 자동으로 저장돼요</li>
       </ul>
+      <div class="mode" role="group" aria-label="몇 명이 할까요">
+        <button id="mSolo" type="button" class="on" aria-pressed="true"><span aria-hidden="true">🐥</span> 혼자 하기</button>
+        <button id="mDuo" type="button" aria-pressed="false"><span aria-hidden="true">🐥🐷</span> 둘이 하기</button>
+      </div>
       <div class="tbtns">
         <button id="btnContinue" class="go" type="button" hidden>이어서 들어가기 🌳</button>
         <button id="btnNew" class="go" type="button">마을로 들어가기 🌳</button>

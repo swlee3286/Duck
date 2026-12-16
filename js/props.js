@@ -93,9 +93,10 @@ const Props = (() => {
       .box('#FFFFFF', 0.03, 0.22, 0.05, -0.4, 0.68, 0.46).box('#FFFFFF', 0.26, 0.03, 0.05, -0.4, 0.68, 0.46);
     return k.mesh(true, true);
   }
-  function house() {
+  // o: 색 바꾸기 (wall 벽, roof 지붕, ridge 용마루, tile 기와 줄, chimney 굴뚝, chimTop 굴뚝 뚜껑, door 문)
+  function house(o = {}) {
     const root = new THREE.Group();
-    const wall = '#FFF4DE', trim = '#FFFFFF', wood = '#B8743E', roof = '#E2775A', stone = '#CDBFAE';
+    const wall = o.wall || '#FFF4DE', trim = '#FFFFFF', wood = '#B8743E', roof = o.roof || '#E2775A', stone = '#CDBFAE';
     const k = new Kit()
       .rbox(stone, 5.0, 0.24, 4.0, 0.06, 0, 0.12, 0)
       .rbox(wall, 4.8, 1.92, 3.8, 0.05, 0, 1.18, 0)
@@ -105,16 +106,16 @@ const Props = (() => {
     k.prism(wall, 3.8, 1.25, 4.72, -2.36, 2.22, 0, 0, Math.PI / 2, 0)
       .rbox(roof, 5.5, 0.16, len, 0.05, 0, 2.87, 1.125, pitch, 0, 0)
       .rbox(roof, 5.5, 0.16, len, 0.05, 0, 2.87, -1.125, -pitch, 0, 0)
-      .rbox('#C95E40', 5.6, 0.14, 0.26, 0.06, 0, 3.53, 0)
-      .rbox('#C9704E', 0.42, 1.0, 0.42, 0.04, 1.4, 3.35, -0.6)
-      .rbox('#9C553A', 0.52, 0.1, 0.52, 0.03, 1.4, 3.88, -0.6)
+      .rbox(o.ridge || '#C95E40', 5.6, 0.14, 0.26, 0.06, 0, 3.53, 0)
+      .rbox(o.chimney || '#C9704E', 0.42, 1.0, 0.42, 0.04, 1.4, 3.35, -0.6)
+      .rbox(o.chimTop || '#9C553A', 0.52, 0.1, 0.52, 0.03, 1.4, 3.88, -0.6)
       .rbox(trim, 1.06, 1.62, 0.08, 0.03, 0, 1.0, 1.92)
       .rbox(stone, 1.3, 0.1, 0.55, 0.04, 0, 0.05, 2.3)
       .rbox(roof, 1.3, 0.08, 0.5, 0.03, 0, 1.95, 2.12, 0.25, 0, 0);
     // 기와 줄무늬 (지붕 양쪽 비탈에 네 줄씩)
     for (const sg of [1, -1]) for (let i = 1; i <= 4; i++) {
       const u = i / 5, nz = Math.sin(pitch) * sg, ny = Math.cos(pitch);
-      k.rbox('#C9603F', 5.52, 0.05, 0.07, 0.02, 0, 3.52 - 1.3 * u + ny * 0.09, sg * 2.25 * u + nz * 0.09, sg * pitch, 0, 0);
+      k.rbox(o.tile || '#C9603F', 5.52, 0.05, 0.07, 0.02, 0, 3.52 - 1.3 * u + ny * 0.09, sg * 2.25 * u + nz * 0.09, sg * pitch, 0, 0);
     }
     // 창문 (앞 둘, 옆 둘)
     const wins = [[-1.45, 1.93, 0], [1.45, 1.93, 0], [-2.41, 0, -Math.PI / 2], [2.41, 0, Math.PI / 2]];
@@ -137,7 +138,7 @@ const Props = (() => {
     // 문 (돌쩌귀를 중심으로 열려요)
     const door = at(new THREE.Group(), -0.43, 0, 1.94);
     door.add(new Kit()
-      .rbox(wood, 0.86, 1.46, 0.07, 0.03, 0.43, 0.93, 0)
+      .rbox(o.door || wood, 0.86, 1.46, 0.07, 0.03, 0.43, 0.93, 0)
       .cyl('#6FA8DC', 0.13, 0.02, 0.43, 1.33, 0.04, 1, 16, Math.PI / 2, 0, 0)
       .sph('#FFD23F', 0.74, 0.88, 0.05, 0.045)
       .mesh(true));
@@ -154,6 +155,13 @@ const Props = (() => {
       c.fillStyle = '#FFFFFF'; c.font = `40px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
       c.fillText(text, w / 2, h / 2 + 2);
     });
+  }
+  // 이름 팻말 (기둥 위 나무판에 글씨)
+  function signpost(text, bg) {
+    const root = new THREE.Group();
+    root.add(new Kit().rbox('#B8743E', 0.09, 1.0, 0.09, 0.03, 0, 0.5, 0).rbox('#9A6438', 0.98, 0.36, 0.07, 0.04, 0, 1.02, 0).mesh(true, true));
+    root.add(at(new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.27), new THREE.MeshBasicMaterial({ map: signTex(text, bg) })), 0, 1.02, 0.04));
+    return { root };
   }
   function stall() {
     const root = new THREE.Group();
@@ -240,5 +248,5 @@ const Props = (() => {
     g.add(new Kit().sph('#4A3424', 0, 0, 0, 0.012, 0.012, 0.06).mesh(false));
     return { g, wings };
   }
-  return { appleTree, bushGeo, roundTreeGeo, pineGeo, lamp, mailbox, coop, house, stall, petalGeo, stemGeo, tuftGeo, rockGeo, lily, butterfly, houseGlass, lampGlass, FONT };
+  return { appleTree, bushGeo, roundTreeGeo, pineGeo, lamp, mailbox, coop, house, signpost, stall, petalGeo, stemGeo, tuftGeo, rockGeo, lily, butterfly, houseGlass, lampGlass, FONT };
 })();

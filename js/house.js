@@ -1,7 +1,7 @@
 'use strict';
 // 아린이의 오리 마을 — 집 안 짓기
-// data.js의 HOUSE(칸 지도, 방, 문, 현관, 벽 장식, 가구)를 읽어서 바닥, 벽, 가구를 세워요.
-// 카메라 쪽(아래쪽)에 있거나 아린이를 가리는 벽은 낮아지고, 키 큰 가구는 반투명해져서 방 안이 잘 보여요.
+// data.js의 집 구조(HOUSE, HOUSE2: 칸 지도, 방, 문, 현관, 벽 장식, 가구)를 읽어서 바닥, 벽, 가구를 세워요.
+// 카메라 쪽(아래쪽)에 있거나 아이들을 가리는 벽은 낮아지고, 키 큰 가구는 반투명해져서 방 안이 잘 보여요.
 
 const House = (() => {
   const { Kit, TAU, lam } = Kit3;
@@ -24,8 +24,8 @@ const House = (() => {
     return m;
   }
 
-  function build(ctx) {
-    const H = HOUSE, rows = H.plan, NZ = rows.length, NX = Math.max(...rows.map(r => r.length));
+  function build(ctx, H = HOUSE) {
+    const rows = H.plan, NZ = rows.length, NX = Math.max(...rows.map(r => r.length));
     const cell = (x, z) => { if (x < 0 || z < 0 || z >= NZ || x >= NX) return null; const ch = rows[z][x]; return ch && ch !== ' ' && ch !== '.' ? ch : null; };
     const room = ch => (H.rooms && H.rooms[ch]) || { name: '방', floor: 'wood', wall: '#F4EBDD' };
     const root = new THREE.Group(), col = [], inter = [], walls = [], furn = [], clocks = [], fade = [];
@@ -41,6 +41,7 @@ const House = (() => {
     const zone = ch => (ch ? find(ch) : '');
     const wallBetween = (a, b) => a !== b && !(a && b && OPEN.has(a + b));
     const glass = new THREE.MeshBasicMaterial({ color: '#BFE7FF' });
+    let entrance = null;
 
     const voidM = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshBasicMaterial({ color: '#2A201A' }));
     voidM.rotation.x = -Math.PI / 2;
@@ -128,7 +129,7 @@ const House = (() => {
           const ex = h ? mid : s.j, ez = h ? s.j : mid;
           const porch = new Kit().rbox('#CDBFAE', h ? 1.2 : 0.7, 0.06, h ? 0.7 : 1.2, 0.03, ex + n[0] * 0.4, 0.0, ez + n[1] * 0.4).mesh(false, true);
           root.add(porch);
-          ctx.entrance = { x: ex, z: ez, nx: n[0], nz: n[1] };
+          entrance = { x: ex, z: ez, nx: n[0], nz: n[1] };
           inter.push({ kind: 'exit', box: h ? [ex - 0.4, ez - 0.12, ex + 0.4, ez + 0.12] : [ex - 0.12, ez - 0.4, ex + 0.12, ez + 0.4], at: [ex, 1.95, ez], zone: zone(cell(e.x, e.z)) });
         }
       } else {
@@ -188,10 +189,14 @@ const House = (() => {
     }
 
     // ---------- 자리 ----------
-    const e = ctx.entrance || { x: NX / 2, z: NZ, nx: 0, nz: 1 };
+    const e = entrance || { x: NX / 2, z: NZ, nx: 0, nz: 1 };
     const entry = { x: e.x - e.nx * 0.62, z: e.z - e.nz * 0.62, rot: Math.atan2(-e.nx, -e.nz) };
-    const bed = furn.find(f => f.use === 'bed' && !f.who) || furn.find(f => f.use === 'bed');
-    const wake = bed ? { x: bed.stand.x, z: bed.stand.z, rot: bed.ry } : entry;
+    // 침대 주인: who가 없으면 아린이 침대예요. 일어나면 침대 앞에 서요.
+    const bedOf = name => {
+      const bed = furn.find(f => f.use === 'bed' && (f.who || '아린') === name);
+      return bed ? { x: bed.stand.x, z: bed.stand.z, rot: bed.ry } : null;
+    };
+    const wake = bedOf('아린') || entry;
 
     // 세로 벽이 카메라와 아린이 사이를 가리나요? (발과 머리 두 점으로 봐요)
     function blocks(w, p, cam) {
@@ -204,10 +209,11 @@ const House = (() => {
       return cam.y + t * (0.15 - cam.y) < WH + 0.05 || cam.y + t * (0.8 - cam.y) < WH + 0.05;
     }
     function sync(S, G, t, dt, night, sky, cam) {
-      const p = G.p;
+      const ps = G.duo ? G.pl : G.pl.slice(0, 1);
       for (const w of walls) {
-        // 가로 벽은 아린이보다 아래(카메라 쪽)에 있으면, 세로 벽은 통째로 아래에 있거나 아린이를 가리면 낮아져요
-        const target = w.h ? (w.j > p.z + 0.3 ? 1 : 0) : (w.z0 > p.z + 0.3 || (cam && blocks(w, p, cam)) ? 1 : 0);
+        // 가로 벽은 아이보다 아래(카메라 쪽)에 있으면, 세로 벽은 통째로 아래에 있거나 아이를 가리면 낮아져요 (둘 중 하나라도)
+        let target = 0;
+        for (const p of ps) if (w.h ? w.j > p.z + 0.3 : w.z0 > p.z + 0.3 || (cam && blocks(w, p, cam))) { target = 1; break; }
         w.s += (target - w.s) * Math.min(1, dt * 7);
         w.g.position.y = -w.s * (WH - LOW);
         for (const tp of w.tops) tp.visible = w.s < 0.3;
@@ -215,26 +221,28 @@ const House = (() => {
       const m = ((S.min % 1440) + 1440) % 1440;
       for (const c of clocks) { c.hh.rotation.z = -(m / 720) * TAU; c.mh.rotation.z = -((m % 60) / 60) * TAU; }
       glass.color.copy(sky);
-      const b = p.busy, bf = b && b.f;
       for (const f of furn) {
-        const d = f.dyn, me = bf === f;
-        if (d.flame) d.flame.visible = me && b.type === 'cook';
-        if (d.bump) { const on = me && (b.type === 'sleep' || b.type === 'faint'); d.bump.visible = on; d.flat.visible = !on; }
-        if (d.foam) d.foam.visible = me && b.type === 'bath';
-        if (d.scr) d.scr.material.color.setHSL(me && b.type === 'tv' ? (t * 0.15) % 1 : 0.6, me && b.type === 'tv' ? 0.55 : 0.15, me && b.type === 'tv' ? 0.6 : 0.12);
+        // 이 가구를 쓰고 있는 아이의 할 일
+        let b = null;
+        for (const p of ps) if (p.busy && p.busy.f === f) b = p.busy;
+        const d = f.dyn, ty = b ? b.type : '';
+        if (d.flame) d.flame.visible = ty === 'cook';
+        if (d.bump) { const on = ty === 'sleep' || ty === 'faint'; d.bump.visible = on; d.flat.visible = !on; }
+        if (d.foam) d.foam.visible = ty === 'bath';
+        if (d.scr) d.scr.material.color.setHSL(ty === 'tv' ? (t * 0.15) % 1 : 0.6, ty === 'tv' ? 0.55 : 0.15, ty === 'tv' ? 0.6 : 0.12);
         if (d.led) d.led.material.color.set(S.music ? (t % 0.8 < 0.4 ? '#7CFF7A' : '#3FD13C') : '#5A3A3A');
-        if (d.drum) d.drum.rotation.z += me && b.type === 'laundry' ? dt * 12 : 0;
+        if (d.drum) d.drum.rotation.z += ty === 'laundry' ? dt * 12 : 0;
         if (d.shade) d.shade.material.emissiveIntensity = 0.3 + night * 0.9;
       }
     }
 
     return {
-      root, col, inter, furn, fade, sync, entry, wake,
+      root, col, inter, furn, fade, sync, entry, wake, bedOf,
       bounds: { x0: 0, z0: 0, x1: NX, z1: NZ },
       roomAt: (x, z) => { const ch = cell(Math.floor(x), Math.floor(z)); return ch ? room(ch).name : ''; },
       zoneAt: (x, z) => zone(cell(Math.floor(x), Math.floor(z))),
       exitTest: (x, z) => {
-        if (!ctx.entrance) return false;
+        if (!entrance) return false;
         const dx = x - e.x, dz = z - e.z;
         return dx * e.nx + dz * e.nz > 0.1 && Math.abs(dx * e.nz - dz * e.nx) < 0.5;
       },

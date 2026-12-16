@@ -281,13 +281,29 @@ const Yard = (() => {
     box(25.1, 7.6, 26.9, 8.95);
     inter.push({ kind: 'coop', box: [25.05, 7.6, 26.95, 9.0], at: [26, 1.75, 8.6] });
 
-    // ---------- 집 ----------
-    const house = Props.house();
-    at(house.root, 14.5, 0, 4);
-    root.add(house.root);
-    box(12.0, 2.0, 17.0, 5.92);
-    inter.push({ kind: 'door', box: [14.0, 5.85, 15.0, 6.1], at: [14.5, 2.35, 6.0] });
-    fade.push({ obj: house.root, x0: 11.6, x1: 17.4, z0: -1, z1: 2.4 });
+    // ---------- 집 (아린이네 노란 집, 하린이네 분홍 집) ----------
+    // HOMES의 현관문 자리마다 집을 세워요. 집 가운데는 현관문에서 2칸 위예요.
+    const LOOK = {
+      아린: { sign: ['아린이네', '#E9A23B'] },
+      하린: { wall: '#FFF0F3', roof: '#EE8AA5', ridge: '#D06C88', tile: '#D7728E', chimney: '#E58BA0', chimTop: '#B85E77', door: '#E58FA8', sign: ['하린이네', '#E0708F'] },
+    };
+    const houses = [];
+    for (const [scene, h] of Object.entries(HOMES)) {
+      const look = LOOK[h.owner] || {}, x = h.door.x, cz = h.door.z - 2;
+      const hp = Props.house(look);
+      at(hp.root, x, 0, cz);
+      root.add(hp.root);
+      box(x - 2.5, cz - 2, x + 2.5, cz + 1.92);
+      inter.push({ kind: 'door', scene, box: [x - 0.5, cz + 1.85, x + 0.5, cz + 2.1], at: [x, 2.35, cz + 2] });
+      fade.push({ obj: hp.root, x0: x - 2.9, x1: x + 2.9, z0: -1, z1: cz - 1.6 });
+      if (look.sign) {
+        const sg = Props.signpost(look.sign[0], look.sign[1]);
+        at(sg.root, x + 1.25, 0, cz + 2.35);
+        root.add(sg.root);
+        circle(x + 1.25, cz + 2.35, 0.12);
+      }
+      houses.push({ scene, x, z: cz + 2.15, door: hp.door, smoke: [x + hp.smoke[0], hp.smoke[1], cz + hp.smoke[2]] });
+    }
 
     // ---------- 상점 ----------
     const shop = Props.stall();
@@ -347,7 +363,7 @@ const Yard = (() => {
       Props.houseGlass.emissiveIntensity = night * 0.9;
       rippleTex.offset.set((t * 0.02) % 1, (t * 0.013) % 1);
       lilies.forEach((l, i) => { l.position.y = POND.water + 0.012 + Math.sin(t * 1.3 + i) * 0.006; l.rotation.y += dt * 0.03 * (i % 2 ? 1 : -1); });
-      house.door.rotation.y = (G.doorT || 0) * 1.25;
+      for (const h of houses) h.door.rotation.y = ((G.doorT && G.doorT[h.scene]) || 0) * 1.25;
       const showFly = !rain && night < 0.3;
       for (const b of flies) {
         b.g.visible = showFly;
@@ -366,10 +382,9 @@ const Yard = (() => {
     }
 
     return {
-      root, col, inter, fade, sync,
+      root, col, inter, fade, sync, houses,
       bounds: { x0: 1.25, z0: 1.25, x1: MW - 1.25, z1: MH - 1.25 },
       cam: { x0: 6, x1: MW - 6, z0: 3.4, z1: MH - 2.6 },
-      smoke: [14.5 + house.smoke[0], house.smoke[1], 4 + house.smoke[2]],
       groundY: (x, z) => pondDepth(pondR(x, z)),
       inWater: (x, z) => pondR(x, z) < 0.86,
       pondR,

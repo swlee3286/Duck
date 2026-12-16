@@ -54,6 +54,8 @@ h1, h2, h3 { font-family: var(--head); font-weight: 400; }
   font: 14px/1.3 var(--head); white-space: nowrap; box-shadow: 0 3px 10px rgba(60, 50, 20, 0.22);
 }
 .prompt i { font-style: normal; width: 22px; height: 22px; border-radius: 50%; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 12px; }
+.prompt.p2 { box-shadow: 0 0 0 2px #F7A0B6, 0 3px 10px rgba(60, 50, 20, 0.22); }
+.prompt.p2 i { background: #EE7FA0; }
 .float { color: #fff; font: 17px var(--head); white-space: nowrap; text-shadow: 0 2px 0 rgba(60, 50, 20, 0.6), 0 0 6px rgba(60, 50, 20, 0.5); }
 .bub {
   width: 36px; height: 36px; margin-top: -8px; border-radius: 13px; background: var(--solid);
@@ -78,18 +80,24 @@ claude-header.top {
 }
 claude-header.top > * { pointer-events: auto; }
 claude-header.top .sp { flex: 1; pointer-events: none; }
+.needsBox { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; width: min(100%, 300px); }
+.needsBox.duo { width: min(100%, 516px); }
 .needs {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px;
-  padding: 8px 12px; width: min(100%, 300px);
+  padding: 8px 12px; width: 100%;
 }
+.needsBox.duo .needs { width: 254px; flex: 1 1 220px; }
+.needs .nm { display: none; grid-column: 1 / -1; justify-self: start; font: 13px/1.5 var(--head); font-weight: 400; padding: 0 10px; border-radius: 999px; background: #FFE58A; color: #6A4A12; }
+.needs.p2 .nm { background: #FFD0DC; color: #8A3A55; }
+.needsBox.duo .nm { display: block; }
 .need { display: flex; align-items: center; gap: 6px; font-size: 13px; line-height: 1.2; }
 .need span { flex: none; width: 3.3em; color: var(--ink2); }
 .need i { flex: 1; height: 8px; border-radius: 6px; background: var(--soft2); overflow: hidden; }
 .need b { display: block; height: 100%; border-radius: 6px; transition: width 0.3s; }
-#n_energy b { background: #7DBE6E; }
-#n_hunger b { background: #F0A14A; }
-#n_bladder b { background: #6AAEDC; }
-#n_hygiene b { background: #5CC7B5; }
+.need.energy b { background: #7DBE6E; }
+.need.hunger b { background: #F0A14A; }
+.need.bladder b { background: #6AAEDC; }
+.need.hygiene b { background: #5CC7B5; }
 .need.bad span { color: var(--red); }
 .need.bad b { background: #E85A48 !important; animation: blink 0.9s infinite; }
 @keyframes blink { 50% { opacity: 0.45; } }
@@ -159,10 +167,27 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
 .round.a { width: 72px; height: 72px; font-size: 28px; background: linear-gradient(#8CCB7C, #5FA656); box-shadow: 0 4px 0 #4C8B44, 0 8px 18px rgba(70, 130, 60, 0.35); }
 .round.b { background: linear-gradient(#FFD36A, #F2B33D); color: #6A4A12; margin-bottom: 18px; box-shadow: 0 4px 0 #CC8F22, 0 6px 14px rgba(160, 110, 20, 0.3); }
 .round:active { transform: translateY(2px); filter: brightness(0.96); }
+.tool.duo em { font-style: normal; }
+.tool.duo[aria-pressed="true"] { background: #FFE3EA; color: #8A3A55; }
+
+/* 둘이 하기: 왼쪽 절반은 아린이(조이스틱, 노란·초록 버튼), 오른쪽 절반은 하린이(분홍) */
+.stick2 { grid-area: stick2; }
+.ab2 { grid-area: ab2; }
+.stick2 .knob { background: radial-gradient(circle at 40% 35%, #FFFFFF, #FFD3DF 75%); }
+.ab2 .round.a { background: linear-gradient(#FFB0C4, #EE7FA0); box-shadow: 0 4px 0 #C85F80, 0 8px 18px rgba(200, 80, 120, 0.3); }
+.ab2 .round.b { background: linear-gradient(#FFE0E8, #F9B9CA); color: #8A3A55; box-shadow: 0 4px 0 #D98CA5, 0 6px 14px rgba(200, 90, 120, 0.25); }
+.screen:not(.duo) .stick2, .screen:not(.duo) .ab2 { display: none; }
+.screen.duo .ctrl {
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  grid-template-areas: ". . hint . ." "stick ab dock stick2 ab2";
+}
 @media (pointer: fine) and (min-width: 700px) {
   .stick { display: none; }
   .round.a { width: 62px; height: 62px; font-size: 24px; }
   .round.b { width: 50px; height: 50px; font-size: 17px; }
+}
+@media (max-width: 1099px) {
+  .screen.duo .ctrl { grid-template-areas: "hint hint hint hint hint" "dock dock dock dock dock" "stick ab . stick2 ab2"; }
 }
 @media (max-width: 699px) {
   .ctrl { grid-template-areas: "hint hint hint" "dock dock dock" "stick . ab"; gap: 8px; }
@@ -170,11 +195,21 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
   .tool { padding: 4px 10px; font-size: 14px; }
   .tool img { width: 24px; height: 24px; }
   .tool.ico { width: 40px; min-height: 40px; }
+  .tool.duo { padding: 4px 8px; }
+  .tool.duo em { display: none; }
   .stick { width: 104px; height: 104px; }
-  .needs { width: min(62%, 230px); padding: 6px 10px; gap: 3px 8px; }
+  .needsBox, .needsBox.duo { width: min(62%, 230px); }
+  .needsBox.duo { flex-direction: column; gap: 6px; }
+  .needsBox.duo .nm { font-size: 12px; line-height: 1.45; }
+  .needs, .needsBox.duo .needs { width: 100%; flex: none; padding: 6px 10px; gap: 3px 8px; }
   .need { font-size: 12px; }
   .need span { width: 3.1em; }
   .clock { padding: 5px 10px; font-size: 13px; }
+  .screen.duo .ctrl { gap: 8px 6px; }
+  .screen.duo .stick { width: 88px; height: 88px; }
+  .screen.duo .knob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+  .screen.duo .round.b { display: none; }
+  .screen.duo .round.a { width: 60px; height: 60px; font-size: 24px; }
 }
 
 /* 대화창 */
@@ -189,6 +224,7 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
   position: absolute; top: -14px; left: 18px; background: var(--green); color: #fff;
   padding: 3px 14px; border-radius: 999px; font: 15px var(--head); box-shadow: 0 2px 6px rgba(60, 50, 20, 0.2);
 }
+.dialog .who.pink { background: #EE7FA0; }
 .dialog p { margin: 2px 0 8px; font-size: 17px; line-height: 1.55; }
 .dbtns { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .dbtns .more { color: var(--green); animation: bob 0.8s infinite; }
@@ -283,6 +319,12 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
 }
 .howto li { display: flex; gap: 8px; }
 .howto span { flex: none; }
+.mode { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0 0 14px; padding: 4px; border-radius: 999px; background: var(--soft); }
+.mode button {
+  min-height: 42px; border: 0; border-radius: 999px; background: transparent; color: var(--ink2); font: 16px var(--head);
+}
+.mode button.on { background: #fff; color: var(--green3); box-shadow: 0 1px 0 var(--line), 0 2px 8px rgba(60, 50, 20, 0.14); }
+.mode #mDuo.on { color: #C2557A; }
 .tbtns { display: grid; gap: 10px; justify-items: center; }
 .tbtns .go {
   width: 100%; min-height: 50px; border: 0; border-radius: 999px; color: #fff; font: 19px var(--head);

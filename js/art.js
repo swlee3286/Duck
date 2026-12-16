@@ -76,14 +76,15 @@ const Art = (() => {
   function accessory(c, id, view) {
     if (!id || id === 'none') return;
     c.save();
-    if (id === 'bow') {
+    if (id === 'bow' || id === 'ribbon') {
       const x = view === 'front' ? 7 : view === 'side' ? -1 : -7;
+      const [c1, c2, c3] = id === 'bow' ? ['#FF5FA2', '#D93F80', '#FF8DC0'] : ['#6FC3F0', '#3E9AD6', '#A6DBF7'];
       c.translate(x, -35); c.rotate(view === 'front' ? 0.3 : view === 'back' ? -0.3 : 0);
-      c.fillStyle = '#FF5FA2'; c.strokeStyle = '#D93F80'; c.lineWidth = 1;
+      c.fillStyle = c1; c.strokeStyle = c2; c.lineWidth = 1;
       for (const s of [-1, 1]) {
         c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(7 * s, -6.5, 7.6 * s, 0); c.quadraticCurveTo(7 * s, 6.5, 0, 0); c.fill(); c.stroke();
       }
-      circ(c, 0, 0, 2.3); paint(c, '#FF8DC0', '#D93F80', 1);
+      circ(c, 0, 0, 2.3); paint(c, c3, c2, 1);
     } else if (id === 'flower') {
       const x = view === 'front' ? -8 : view === 'side' ? 0 : 8;
       c.translate(x, -32);
@@ -222,7 +223,44 @@ const Art = (() => {
     c.restore();
   }
 
+  // ---------------- 돼지 하린이 (얼굴만) ----------------
+  function pigHead(c, x, y, o) {
+    c.save(); c.translate(x, y);
+    for (const s of [-1, 1]) { c.beginPath(); c.moveTo(s * 4.5, -8.5); c.lineTo(s * 11, -14); c.lineTo(s * 10.5, -3.5); c.closePath(); paint(c, '#F59AB1', '#D9879C', 1); }
+    circ(c, 0, 0, 11); paint(c, '#FFB8C9', '#D9879C', 1.3);
+    eyes(c, { blink: o.closed, happy: o.happy }, [[-4.4, -2.6], [4.4, -2.6]]);
+    c.fillStyle = 'rgba(255,110,140,0.55)'; ell(c, -7.6, 3.4, 2.5, 1.5); c.fill(); ell(c, 7.6, 3.4, 2.5, 1.5); c.fill();
+    ell(c, 0, 3.8, 4.8, 3.3); paint(c, '#FF97AF', '#D9879C', 1);
+    c.fillStyle = '#C9607C'; ell(c, -1.7, 3.8, 0.8, 1.25); c.fill(); ell(c, 1.7, 3.8, 0.8, 1.25); c.fill();
+    c.save(); c.translate(0, 25); accessory(c, o.acc, 'front'); c.restore();
+    c.restore();
+  }
+
   // ---------------- 동물 ----------------
+  function pig(c, x, y, o) {
+    c.save(); c.translate(x, y - (o.hop || 0));
+    shadow(c, 0, 1 + (o.hop || 0), 13, 4);
+    if (o.face < 0) c.scale(-1, 1);
+    const w = o.moving ? Math.sin(o.walk) : 0;
+    for (const [lx, k] of [[-8, w], [-3, -w], [4, -w], [8, w]]) {
+      const lift = Math.max(0, k) * 1.2;
+      rr(c, lx - 1.8, -7, 3.6, 7 - lift, 1.2); paint(c, '#FFB8C9', '#D9879C', 0.8);
+      c.fillStyle = '#C46F86'; c.fillRect(lx - 1.8, -1.6 - lift, 3.6, 1.6);
+    }
+    c.strokeStyle = '#E58DA4'; c.lineWidth = 1.5; c.lineCap = 'round';
+    c.beginPath(); c.arc(-13.6, -13.5, 2.3, 0.2, Math.PI * 1.7); c.stroke();
+    ell(c, 0, -12, 12.5, 8); paint(c, '#FFB8C9', '#D9879C', 1.1);
+    ell(c, 1, -8.5, 8, 4.2); c.fillStyle = '#FFD3DE'; c.fill();
+    c.save(); c.translate(0, o.eat ? Math.max(0, Math.sin(o.t * 6)) * 2.5 : 0);
+    c.beginPath(); c.moveTo(6.5, -20.5); c.lineTo(9, -27); c.lineTo(12, -20); c.closePath(); paint(c, '#F59AB1', '#D9879C', 0.9);
+    circ(c, 11, -15.5, 6.6); paint(c, '#FFB8C9', '#D9879C', 1.1);
+    ell(c, 17.2, -14.2, 2.7, 3.5); paint(c, '#FF97AF', '#D9879C', 0.9);
+    c.fillStyle = '#C9607C'; ell(c, 17.7, -15.4, 0.7, 1); c.fill(); ell(c, 17.7, -13, 0.7, 1); c.fill();
+    c.fillStyle = '#2B1D14'; circ(c, 13, -17.6, 1.1); c.fill();
+    c.fillStyle = 'rgba(255,110,140,0.5)'; ell(c, 11.6, -13, 2, 1.3); c.fill();
+    c.restore();
+    c.restore();
+  }
   function chicken(c, x, y, o) {
     c.save(); c.translate(x, y - (o.hop || 0));
     shadow(c, 0, 1 + (o.hop || 0), 8, 3);
@@ -301,7 +339,7 @@ const Art = (() => {
     c.restore();
   }
   function animal(c, kind, x, y, o) {
-    if (kind === 'chicken') chicken(c, x, y, o); else if (kind === 'cow') cow(c, x, y, o); else sheep(c, x, y, o);
+    if (kind === 'chicken') chicken(c, x, y, o); else if (kind === 'cow') cow(c, x, y, o); else if (kind === 'pig') pig(c, x, y, o); else sheep(c, x, y, o);
   }
 
   function frog(c, x, y, o) {
@@ -883,6 +921,12 @@ const Art = (() => {
       c.fillStyle = '#FFFFFF'; circ(c, 0, 4.5, 2); c.fill();
     },
     wool(c) { c.fillStyle = '#FFFFFF'; c.strokeStyle = '#CFC8BC'; c.lineWidth = 1.1; for (const [x, y, r] of [[-6, 2, 6], [6, 2, 6], [0, -4, 7], [0, 5, 6.5]]) { circ(c, x, y, r); c.fill(); c.stroke(); } ell(c, 0, 1, 8, 5); c.fill(); },
+    mushroom(c) {
+      c.beginPath(); c.moveTo(-4.2, 0); c.quadraticCurveTo(-5.4, 11, 0, 12.5); c.quadraticCurveTo(5.4, 11, 4.2, 0); c.closePath(); paint(c, '#F6EAD2', '#C9B48C', 1.1);
+      c.beginPath(); c.moveTo(-13, 1.5); c.quadraticCurveTo(-13.5, -13, 0, -13); c.quadraticCurveTo(13.5, -13, 13, 1.5); c.quadraticCurveTo(0, 4.5, -13, 1.5); c.closePath(); paint(c, '#C07A3E', '#8E5426', 1.2);
+      c.fillStyle = '#E8B47A'; for (const [x, y, r] of [[-6, -6, 2], [3, -9, 1.6], [7, -3, 1.8], [-1, -2, 1.3]]) { circ(c, x, y, r); c.fill(); }
+      c.fillStyle = 'rgba(255,255,255,0.35)'; ell(c, -5, -9, 3, 1.4, -0.5); c.fill();
+    },
     feed(c) {
       c.beginPath(); c.moveTo(-9, -6); c.quadraticCurveTo(-12, 13, 0, 13); c.quadraticCurveTo(12, 13, 9, -6); c.closePath(); paint(c, '#D9B27C', '#A8804F', 1.2);
       ell(c, 0, -7, 9, 3.4); paint(c, '#E8C66A', '#A8804F', 1);
@@ -934,12 +978,18 @@ const Art = (() => {
       for (const x of [-6, 0, 6]) { c.beginPath(); c.moveTo(x - 2, -3); c.lineTo(x + 2, 7); c.stroke(); }
       for (const y of [0, 4]) { c.beginPath(); c.moveTo(-10, y); c.lineTo(10, y); c.stroke(); }
     },
+    mushroom_soup(c) {
+      bowl(c, '#EAD7AE');
+      c.fillStyle = '#B9773E';
+      for (const [x, y] of [[-5.5, -1.2], [1, -2.4], [6, -0.6]]) { c.beginPath(); c.ellipse(x, y, 2.6, 1.7, 0, Math.PI, 0); c.closePath(); c.fill(); c.fillRect(x - 0.6, y - 0.1, 1.2, 1.5); }
+      c.fillStyle = '#5DBB4A'; circ(c, -1.8, 0.3, 0.9); c.fill(); circ(c, 3.5, 0.5, 0.8); c.fill();
+    },
     pumpkin_soup(c) { bowl(c, '#FFC44A'); c.strokeStyle = '#FFFFFF'; c.lineWidth = 1.2; c.beginPath(); c.arc(0, -1, 3.4, 0, Math.PI * 1.5); c.stroke(); c.fillStyle = '#9A6235'; circ(c, 6, -1.5, 1); c.fill(); circ(c, -6, -1, 1); c.fill(); },
   };
   for (const [sid, col, base] of [['seed_radish', '#7ED957', 'radish'], ['seed_wheat', '#F2C94C', 'wheat'], ['seed_carrot', '#FF8C2E', 'carrot'], ['seed_strawberry', '#E8394B', 'strawberry'], ['seed_tomato', '#F04A3A', 'tomato'], ['seed_pumpkin', '#FF9A2E', 'pumpkin']]) {
     ICON[sid] = c => packet(c, col, () => ICON[base](c));
   }
-  const ACC_ANCHOR = { bow: [7, -35, 1.7], flower: [-8, -32, 2], straw: [0, -33, 1.15], beanie: [0, -33, 1.1], glasses: [0, -27, 1.6], crown: [0, -37, 1.5] };
+  const ACC_ANCHOR = { bow: [7, -35, 1.7], ribbon: [7, -35, 1.7], flower: [-8, -32, 2], straw: [0, -33, 1.15], beanie: [0, -33, 1.1], glasses: [0, -27, 1.6], crown: [0, -37, 1.5] };
   function accIcon(c, id) {
     const a = ACC_ANCHOR[id];
     if (!a) { duckHead(c, 0, 2, { acc: 'none' }); return; }
@@ -963,10 +1013,11 @@ const Art = (() => {
     else if (id.startsWith('ani_')) { const k = id.slice(4); c.save(); c.translate(k === 'cow' ? -4 : -2, k === 'cow' ? 14 : 10); const s = k === 'cow' ? 0.75 : 1; c.scale(s, s); animal(c, k, 0, 0, { face: 1, t: 0 }); c.restore(); }
     else if (id === 'frog') { c.save(); c.translate(0, 18); frog(c, 0, 0, {}); c.restore(); }
     else if (id === 'arin') { duckHead(c, 0, 2, { acc: 'bow' }); }
+    else if (id === 'harin') { pigHead(c, 0, 2, { acc: 'ribbon' }); }
   }
 
   return { ell, circ, rr, paint, hash, shadow, star, heart, leaf,
-    duck, duckHead, animal, frog,
+    duck, duckHead, pigHead, animal, frog,
     grassTile, grassDecor, pathTile, pondDetails, soilTile, crop,
     bush, appleTree, lamp, mailbox, fence, coop, house, stall,
     floorIn, wallIn, windowIn, clockIn, pictureIn, rug, bed, wardrobe, radio, counter, stove, fridge, table, toilet, toiletFront, sinkBath, bathtub, sofa, plant,

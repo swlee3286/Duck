@@ -56,6 +56,18 @@ const Snd = (() => {
     o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.25);
   }
 
+  // 꿀꿀: 코맹맹이 소리 (톱니파를 낮은 대역으로 걸러요)
+  function oink(delay, pitch) {
+    if (!ctx) return;
+    const t0 = ctx.currentTime + delay;
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(150 * pitch, t0); o.frequency.linearRampToValueAtTime(210 * pitch, t0 + 0.05); o.frequency.exponentialRampToValueAtTime(120 * pitch, t0 + 0.14);
+    f.type = 'bandpass'; f.frequency.setValueAtTime(700, t0); f.Q.value = 3.5;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.15);
+    o.connect(f); f.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.2);
+  }
+
   const fx = {
     quack() { if (!ok()) return; quackOne(0, 1 + Math.random() * 0.08); },
     pop() { if (!ok()) return; tone(420, 0.09, { type: 'triangle', to: 820, vol: 0.16 }); },
@@ -76,6 +88,8 @@ const Snd = (() => {
     chicken() { if (!ok()) return; tone(900, 0.07, { type: 'square', vol: 0.05, to: 1200 }); tone(1100, 0.09, { type: 'square', vol: 0.05, to: 800, delay: 0.1 }); },
     cow() { if (!ok()) return; tone(170, 0.7, { type: 'sawtooth', vol: 0.08, to: 120 }); },
     sheep() { if (!ok()) return; for (let i = 0; i < 5; i++) tone(420 + (i % 2) * 30, 0.08, { type: 'sawtooth', vol: 0.04, delay: i * 0.07 }); },
+    pig() { if (!ok()) return; oink(0, 1); oink(0.17, 1.08); },
+    oink() { if (!ok()) return; oink(0, 1.25 + Math.random() * 0.08); oink(0.15, 1.35); },
     snore() { if (!ok()) return; noise(0.9, { f: 300, q: 1.5, vol: 0.06 }); },
   };
 
