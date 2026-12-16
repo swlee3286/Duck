@@ -59,10 +59,10 @@ const HOUSE = {
     'CCHHHHHHHHLLLLLLMMMMMM',
     'CCHHHHHHHHLLLLLLMMMMMM',
     'CC TTT  EE KKKKKMMMMMM',
-    'CC TTT  EE KKKKKMMMMMM',
-    '   TTT     KKKKKUUURRD',
-    '           BBBBBUUURRD',
-    '           BBBBBUUURRD',
+    'CC TTT  EE KKKKKUUURRM',
+    '   TTT     KKKKKUUURRM',
+    '           BBBBBUUURRM',
+    '           BBBBBUUURRM',
   ],
   rooms: {
     S: { name: '석원방', floor: 'wood', wall: '#DCEBFA' },
@@ -76,8 +76,7 @@ const HOUSE = {
     B: { name: '욕실', floor: 'bath', wall: '#D2ECF2' },
     M: { name: '안방', floor: 'wood', wall: '#F3E4D0' },
     U: { name: '세탁실', floor: 'tile', wall: '#E3EEF4' },
-    R: { name: '화장실', floor: 'bath', wall: '#D6EEF7' },
-    D: { name: '옷장', floor: 'wood', wall: '#F2E2EC' },
+    R: { name: '안방 화장실', floor: 'bath', wall: '#D6EEF7' },
   },
   open: ['HL', 'EH', 'LK'],
   doors: [
@@ -87,9 +86,8 @@ const HOUSE = {
     { x: 4, z: 8, side: 'N' },    // 화장실 - 복도
     { x: 16, z: 6, side: 'W' },   // 안방 - 거실
     { x: 11, z: 11, side: 'N' },  // 욕실 - 부엌
-    { x: 16, z: 10, side: 'N' },  // 세탁실 - 안방
-    { x: 19, z: 10, side: 'N' },  // 화장실 - 안방
-    { x: 21, z: 10, side: 'N' },  // 옷장 - 안방
+    { x: 16, z: 10, side: 'W' },  // 세탁실 - 부엌 (가스레인지 바로 뒤)
+    { x: 21, z: 10, side: 'W' },  // 안방 오른쪽 통로 - 안방 화장실
   ],
   entrance: { x: 8, z: 9, side: 'S' },
   onWalls: [
@@ -141,34 +139,35 @@ const HOUSE = {
     { type: 'rug', x: 11, z: 1, w: 3, d: 2, color: '#BFE3F5' },
     { type: 'plant', x: 10, z: 0 },
     { type: 'plant', x: 15, z: 4 },
-    // 부엌 (식탁)
+    // 부엌 (식탁, 오른쪽 벽에 싱크대와 가스레인지 — 그 벽 바로 뒤가 세탁실)
     { type: 'table', x: 11, z: 8 },
+    { type: 'counter', x: 15, z: 8, face: 'W' },
+    { type: 'stove', x: 15, z: 9, face: 'W' },
     { type: 'counter', x: 12, z: 10, face: 'N' },
-    { type: 'stove', x: 13, z: 10, face: 'N' },
-    { type: 'counter', x: 14, z: 10, face: 'N' },
-    { type: 'fridge', x: 15, z: 10, face: 'N' },
+    { type: 'fridge', x: 13, z: 10, face: 'N' },
     // 욕실
     { type: 'washbasin', x: 12, z: 12, face: 'N' },
     { type: 'bathtub', x: 13, z: 12, face: 'N' },
     { type: 'shower', x: 15, z: 12, face: 'N' },
     { type: 'mat', x: 11, z: 12, w: 1, d: 1, color: '#BFE3F5', color2: '#FFFFFF' },
-    // 안방 (아래쪽은 세탁실·화장실·옷장으로 가는 통로)
+    // 안방 (오른쪽 끝 통로로만 안방 화장실에 가요. 통로 끝에 옷장)
     { type: 'bed', x: 19, z: 5, w: 2, d: 2, who: '안방', color: '#9EC9FF' },
     { type: 'lamp', x: 18, z: 5 },
     { type: 'drawer', x: 21, z: 5 },
     { type: 'plant', x: 16, z: 5 },
     { type: 'rug', x: 17, z: 7, w: 3, d: 2, color: '#F3D9B5' },
-    { type: 'drawer', x: 21, z: 8, face: 'W' },
-    // 세탁실
-    { type: 'washer', x: 17, z: 10 },
-    { type: 'washer', x: 18, z: 10 },
-    { type: 'boxes', x: 18, z: 12 },
-    // 화장실 (안방 옆)
-    { type: 'toilet', x: 20, z: 10 },
-    { type: 'washbasin', x: 19, z: 12, face: 'N' },
-    { type: 'shower', x: 20, z: 12, face: 'N' },
-    // 옷장
+    { type: 'drawer', x: 16, z: 8, face: 'E' },
     { type: 'wardrobe', x: 21, z: 12, w: 1, face: 'N' },
+    // 세탁실 (부엌 가스레인지 바로 뒤, 부엌으로 드나들어요)
+    { type: 'washer', x: 16, z: 9 },
+    { type: 'washer', x: 17, z: 9 },
+    { type: 'boxes', x: 18, z: 9 },
+    { type: 'boxes', x: 18, z: 12 },
+    // 안방 화장실 (안방 오른쪽 통로로 들어가요)
+    { type: 'toilet', x: 19, z: 9 },
+    { type: 'washbasin', x: 20, z: 9 },
+    { type: 'mat', x: 19, z: 10, w: 1, d: 1, color: '#BFE3F5', color2: '#FFFFFF' },
+    { type: 'shower', x: 19, z: 12, face: 'N' },
   ],
 };
 
