@@ -119,7 +119,7 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
   font-size: 15px; box-shadow: var(--shadow); animation: pop 0.25s ease-out; transition: opacity 0.4s, transform 0.4s; text-align: center;
 }
 .toast.out { opacity: 0; transform: translateY(-8px); }
-.screen.duo .toasts { top: calc(var(--st) + 96px); }
+.screen.duo .toasts, .screen.net .toasts { top: calc(var(--st) + 96px); }
 @keyframes pop { from { transform: scale(0.8); opacity: 0; } }
 
 /* 아래쪽: 조이스틱, 도구, 행동 버튼 */
@@ -178,6 +178,9 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
 .ab2 .round.a { background: linear-gradient(#FFB0C4, #EE7FA0); box-shadow: 0 4px 0 #C85F80, 0 8px 18px rgba(200, 80, 120, 0.3); }
 .ab2 .round.b { background: linear-gradient(#FFE0E8, #F9B9CA); color: #8A3A55; box-shadow: 0 4px 0 #D98CA5, 0 6px 14px rgba(200, 90, 120, 0.25); }
 .screen:not(.duo) .stick2, .screen:not(.duo) .ab2 { display: none; }
+/* 온라인으로 친구 마을에 놀러 간 기기: 내 아이는 분홍 하린이 */
+.screen.guest .ab .round.a { background: linear-gradient(#FFB0C4, #EE7FA0); box-shadow: 0 4px 0 #C85F80, 0 8px 18px rgba(200, 80, 120, 0.3); }
+.screen.guest .ab .round.b { background: linear-gradient(#FFE0E8, #F9B9CA); color: #8A3A55; box-shadow: 0 4px 0 #D98CA5, 0 6px 14px rgba(200, 90, 120, 0.25); }
 .screen.duo .ctrl {
   grid-template-columns: auto auto minmax(0, 1fr) auto auto;
   grid-template-areas: ". . hint . ." "stick ab dock stick2 ab2";
@@ -211,7 +214,7 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
   .screen.duo .knob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
   .screen.duo .round.b { display: none; }
   .screen.duo .round.a { width: 60px; height: 60px; font-size: 24px; }
-  .screen.duo .toasts { top: calc(var(--st) + 156px); }
+  .screen.duo .toasts, .screen.net .toasts { top: calc(var(--st) + 156px); }
 }
 
 /* 대화창 */
@@ -299,6 +302,17 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
 .hearts { color: #F06A8E; font-size: 14px; letter-spacing: -1px; }
 .hearts i { font-style: normal; color: #E8DDC8; }
 .choices { display: grid; gap: 8px; margin: 10px 0; }
+/* 같이 하기 창: 코드 넣기와 방 코드 */
+input { font: inherit; color: var(--ink); -webkit-user-select: text; user-select: text; }
+.join { display: flex; gap: 8px; margin: 4px 0 10px; }
+.join input, .tjoin input {
+  flex: 1 1 auto; width: 0; min-height: 44px; padding: 4px 14px; border-radius: 999px; border: 1.5px solid var(--line);
+  background: #fff; font: 18px var(--head); letter-spacing: 2px; text-align: center;
+}
+.join input:focus, .tjoin input:focus { outline: 3px solid #3E7FD0; outline-offset: 1px; }
+.pbody .join button { flex: none; }
+.pbody .code { margin: 4px 0 8px; padding: 10px; border-radius: 18px; background: #FFF1C9; color: #6A4A12; text-align: center; font: 40px/1.2 var(--head); letter-spacing: 6px; }
+.pbody .err { color: var(--red); font-size: 15px; margin: 6px 0; }
 .list { margin: 0; padding-left: 1.1em; font-size: 15px; }
 .list li { margin: 4px 0; }
 .list b { font-weight: 400; font-family: var(--head); color: var(--green3); }
@@ -340,6 +354,14 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
 }
 .tbtns .reset:hover { color: var(--ink); border-color: #D2C8AC; }
 .tbtns .reset.arm { color: #fff; background: var(--red); border-color: var(--red); }
+.tjoin { display: flex; gap: 6px; margin-top: 12px; }
+.tjoin input { min-height: 42px; font-size: 16px; letter-spacing: 1px; }
+.tjoin button {
+  flex: none; min-height: 42px; padding: 4px 14px; border-radius: 999px; border: 0; color: #fff; font: 15px var(--head);
+  background: linear-gradient(#FFB0C4, #EE7FA0); box-shadow: 0 3px 0 #C85F80;
+}
+.tjoin button.wait { background: #fff; color: var(--ink2); box-shadow: inset 0 0 0 1.5px var(--line); }
+.tjoin button:active { transform: translateY(2px); box-shadow: 0 1px 0 #C85F80; }
 .tcard small { display: block; margin-top: 10px; font-size: 13px; color: var(--ink2); }
 .tcard small:empty { display: none; }
 @media (max-width: 699px) {
@@ -364,7 +386,7 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
   .needsBox.duo .needs { width: auto; flex: 1 1 0; }
   .needs { padding: 5px 10px; gap: 2px 10px; }
   .need { font-size: 12px; }
-  .toasts, .screen.duo .toasts { top: calc(var(--st) + 76px); }
+  .toasts, .screen.duo .toasts, .screen.net .toasts { top: calc(var(--st) + 76px); }
   .title { padding-top: calc(var(--st) + 10px); padding-bottom: calc(var(--sb) + 10px); }
   .tcard { margin-block: auto; padding: 14px 18px 12px; }
   .tcard h1 { font-size: 26px; }
