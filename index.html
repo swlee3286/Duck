@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아린이의 오리 마을</title>
+<meta name="claude:search" content="노란 오리 아린이가 작은 시골 마을에서 하루하루 생활하는 아늑한 생활 시뮬레이션 게임입니다. 마당의 밭에 씨앗을 심어 물을 주고 수확하며, 울타리 안의 닭·소·양에게 먹이를 주고 달걀과 우유, 양털을 얻습니다. 집 안에서는 침대에서 자고, 부엌에서 요리하고, 화장실과 욕조를 쓰며 기력·배부름·화장실·청결을 돌봅니다. 캔버스로 그린 귀여운 탑다운 화면과 조이스틱, A 버튼이 달린 노란 게임기 모양의 화면으로 즐기는 동물 마을 풍 힐링 농장 게임입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<claude-header class="bar">
+  <h1>아린이의 오리 마을</h1>
+  <span class="sp"></span>
+  <button id="btnSound" class="chip" type="button" aria-pressed="true">소리 켜짐</button>
+  <button id="btnHelp" class="chip" type="button">도움말</button>
+</claude-header>
+
+<main class="stage">
+  <section class="console" aria-label="게임기">
+    <div class="screen" id="screen">
+      <canvas id="cv" aria-label="아린이가 사는 마을 화면"></canvas>
+
+      <div class="hud">
+        <div class="needs" id="needs"></div>
+        <div class="clock">
+          <div><b id="hDay">1일째</b> <span id="hTime">오전 7:00</span></div>
+          <div><span id="hWeather" class="wx">맑음</span><span class="coin"><i></i><b id="hCoins">150</b></span></div>
+        </div>
+      </div>
+
+      <div class="hint" id="hint" hidden></div>
+      <div class="toasts" id="toasts" aria-live="polite"></div>
+
+      <div class="dialog" id="dialog" hidden>
+        <div class="who" id="dWho"></div>
+        <p id="dText"></p>
+        <div class="dbtns" id="dBtns"></div>
+      </div>
+
+      <div class="panel" id="panel" hidden role="dialog" aria-labelledby="pTitle">
+        <div class="phead">
+          <img id="pIcon" alt="">
+          <h2 id="pTitle"></h2>
+          <button id="pClose" class="x" type="button">닫기</button>
+        </div>
+        <div class="pbody" id="pBody"></div>
+      </div>
+
+      <div class="title" id="title">
+        <div class="tcard">
+          <p class="kicker">노란 오리의 시골 생활</p>
+          <h2>아린이의 오리 마을</h2>
+          <p>밭을 가꾸고, 동물을 돌보고, 요리하고, 씻고, 푹 자는 아린이의 하루하루를 함께해요.</p>
+          <div class="tbtns">
+            <button id="btnContinue" class="big" type="button" hidden>이어하기</button>
+            <button id="btnNew" class="big alt" type="button">시작하기</button>
+          </div>
+          <small id="saveInfo"></small>
+        </div>
+      </div>
+    </div>
+
+    <div class="pad">
+      <div class="stick" id="stick" aria-label="이동 조이스틱"><div class="knob" id="knob"></div></div>
+      <div class="mid">
+        <button id="btnSeed" class="tool" type="button"><img id="seedImg" alt=""><span id="seedTxt">씨앗</span></button>
+        <button id="btnBag" class="tool" type="button">가방</button>
+        <button id="btnDiary" class="tool" type="button">일기장</button>
+      </div>
+      <div class="ab">
+        <button id="btnB" class="round b" type="button" aria-label="꽥">꽥</button>
+        <button id="btnA" class="round a" type="button" aria-label="행동하기">A</button>
+      </div>
+    </div>
+  </section>
+  <p class="keys">키보드: 방향키 또는 WASD 이동 · Space 행동 · Q 꽥 · I 가방 · C 씨앗 바꾸기 · J 일기장 · Esc 닫기</p>
+</main>
+
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
