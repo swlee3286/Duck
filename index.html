@@ -4,84 +4,91 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>아린이의 오리 마을</title>
-<meta name="claude:search" content="노란 오리 아린이가 작은 시골 마을에서 하루하루 생활하는 아늑한 생활 시뮬레이션 게임입니다. 마당의 밭에 씨앗을 심어 물을 주고 수확하며, 울타리 안의 닭·소·양에게 먹이를 주고 달걀과 우유, 양털을 얻습니다. 집 안에서는 침대에서 자고, 부엌에서 요리하고, 화장실과 욕조를 쓰며 기력·배부름·화장실·청결을 돌봅니다. 캔버스로 그린 귀여운 탑다운 화면과 조이스틱, A 버튼이 달린 노란 게임기 모양의 화면으로 즐기는 동물 마을 풍 힐링 농장 게임입니다.">
+<meta name="claude:search" content="노란 오리 아린이가 사는 집과 마당을 화면 가득 3D로 보여 주는 아늑한 생활 시뮬레이션 게임으로, 모래빛 땅과 각진 로우폴리 나무, 길게 드리운 햇빛 그림자 위에 반투명한 흰 카드 화면이 떠 있습니다. 집에는 현관과 복도, 석원방과 아린방, 창고, 텔레비전과 소파가 있는 거실, 식탁이 있는 부엌, 욕실, 안방과 그 아래 세탁실·화장실·옷장이 있습니다. 밭에 씨앗을 심어 물을 주고 수확하며, 닭·소·양을 돌보고, 요리하고 씻고 침대에서 잡니다. 해가 뜨고 지는 하루와 비 오는 날, 밤의 반딧불이가 있는 동물 마을 풍 힐링 농장 게임입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=Jua&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<claude-header class="bar">
-  <h1>아린이의 오리 마을</h1>
-  <span class="sp"></span>
-  <button id="btnSound" class="chip" type="button" aria-pressed="true">소리 켜짐</button>
-  <button id="btnHelp" class="chip" type="button">도움말</button>
-</claude-header>
+<main class="screen" id="screen">
+  <canvas id="cv" aria-label="아린이가 사는 집과 마당 3D 화면"></canvas>
+  <div class="ovl" id="ovl" aria-hidden="true"></div>
+  <div class="fade" id="fade"></div>
 
-<main class="stage">
-  <section class="console" aria-label="게임기">
-    <div class="screen" id="screen">
-      <canvas id="cv" aria-label="아린이가 사는 마을 화면"></canvas>
-
-      <div class="hud">
-        <div class="needs" id="needs"></div>
-        <div class="clock">
-          <div><b id="hDay">1일째</b> <span id="hTime">오전 7:00</span></div>
-          <div><span id="hWeather" class="wx">맑음</span><span class="coin"><i></i><b id="hCoins">150</b></span></div>
-        </div>
-      </div>
-
-      <div class="hint" id="hint" hidden></div>
-      <div class="toasts" id="toasts" aria-live="polite"></div>
-
-      <div class="dialog" id="dialog" hidden>
-        <div class="who" id="dWho"></div>
-        <p id="dText"></p>
-        <div class="dbtns" id="dBtns"></div>
-      </div>
-
-      <div class="panel" id="panel" hidden role="dialog" aria-labelledby="pTitle">
-        <div class="phead">
-          <img id="pIcon" alt="">
-          <h2 id="pTitle"></h2>
-          <button id="pClose" class="x" type="button">닫기</button>
-        </div>
-        <div class="pbody" id="pBody"></div>
-      </div>
-
-      <div class="title" id="title">
-        <div class="tcard">
-          <p class="kicker">노란 오리의 시골 생활</p>
-          <h2>아린이의 오리 마을</h2>
-          <p>밭을 가꾸고, 동물을 돌보고, 요리하고, 씻고, 푹 자는 아린이의 하루하루를 함께해요.</p>
-          <div class="tbtns">
-            <button id="btnContinue" class="big" type="button" hidden>이어하기</button>
-            <button id="btnNew" class="big alt" type="button">시작하기</button>
-          </div>
-          <small id="saveInfo"></small>
-        </div>
-      </div>
+  <claude-header class="top">
+    <div class="card needs" id="needs" aria-label="아린이 상태"></div>
+    <span class="sp"></span>
+    <div class="card clock">
+      <div><b id="hDay">1일째</b> <span id="hTime">오전 7:00</span></div>
+      <div><span id="hPlace" class="place">집</span><span id="hWeather" class="wx">맑음</span><span class="coin"><i></i><b id="hCoins">150</b></span></div>
     </div>
+  </claude-header>
 
-    <div class="pad">
-      <div class="stick" id="stick" aria-label="이동 조이스틱"><div class="knob" id="knob"></div></div>
-      <div class="mid">
-        <button id="btnSeed" class="tool" type="button"><img id="seedImg" alt=""><span id="seedTxt">씨앗</span></button>
-        <button id="btnBag" class="tool" type="button">가방</button>
-        <button id="btnDiary" class="tool" type="button">일기장</button>
-      </div>
-      <div class="ab">
-        <button id="btnB" class="round b" type="button" aria-label="꽥">꽥</button>
-        <button id="btnA" class="round a" type="button" aria-label="행동하기">A</button>
-      </div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <div class="ctrl">
+    <div class="hint" id="hint" hidden></div>
+    <div class="stick" id="stick" aria-label="이동 조이스틱"><div class="knob" id="knob"></div></div>
+    <nav class="dock" aria-label="도구">
+      <button id="btnSeed" class="tool" type="button"><img id="seedImg" alt=""><span id="seedTxt">씨앗</span></button>
+      <button id="btnBag" class="tool" type="button"><span aria-hidden="true">🎒</span>가방</button>
+      <button id="btnDiary" class="tool" type="button"><span aria-hidden="true">📔</span>일기장</button>
+      <button id="btnSound" class="tool ico" type="button" aria-pressed="true" aria-label="소리">🔊</button>
+      <button id="btnHelp" class="tool ico" type="button" aria-label="도움말">?</button>
+    </nav>
+    <div class="ab">
+      <button id="btnB" class="round b" type="button" aria-label="꽥">꽥</button>
+      <button id="btnA" class="round a" type="button" aria-label="행동하기">A</button>
     </div>
-  </section>
-  <p class="keys">키보드: 방향키 또는 WASD 이동 · Space 행동 · Q 꽥 · I 가방 · C 씨앗 바꾸기 · J 일기장 · Esc 닫기</p>
+  </div>
+
+  <div class="dialog" id="dialog" hidden>
+    <div class="who" id="dWho"></div>
+    <p id="dText"></p>
+    <div class="dbtns" id="dBtns"></div>
+  </div>
+
+  <div class="panel" id="panel" hidden role="dialog" aria-labelledby="pTitle">
+    <div class="phead">
+      <img id="pIcon" alt="">
+      <h2 id="pTitle"></h2>
+      <button id="pClose" class="x" type="button">닫기</button>
+    </div>
+    <div class="pbody" id="pBody"></div>
+  </div>
+
+  <div class="title" id="title">
+    <div class="tcard">
+      <h1><span aria-hidden="true">🐥</span> 아린이의 오리 마을</h1>
+      <p class="sub">노란 오리 아린이와 보내는 포근한 하루</p>
+      <ul class="howto">
+        <li><span aria-hidden="true">🌿</span>이동 — WASD / 방향키 (모바일은 조이스틱)</li>
+        <li><span aria-hidden="true">✨</span>행동 — 스페이스 또는 A 버튼 · 꽥은 Q</li>
+        <li><span aria-hidden="true">🌱</span>밭 가꾸기 · 동물 돌보기 · 요리 · 씻기 · 잠자기</li>
+        <li><span aria-hidden="true">💾</span>진행 상황은 자동으로 저장돼요</li>
+      </ul>
+      <div class="tbtns">
+        <button id="btnContinue" class="go" type="button" hidden>이어서 들어가기 🌳</button>
+        <button id="btnNew" class="go" type="button">마을로 들어가기 🌳</button>
+      </div>
+      <small id="saveInfo"></small>
+    </div>
+  </div>
 </main>
 
+<script src="js/vendor/three.min.js"></script>
+<script src="js/kit.js"></script>
 <script src="js/data.js"></script>
 <script src="js/art.js"></script>
 <script src="js/audio.js"></script>
+<script src="js/models.js"></script>
+<script src="js/props.js"></script>
+<script src="js/furniture.js"></script>
+<script src="js/yard.js"></script>
+<script src="js/house.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/world.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 'use strict';
 // 아린이의 오리 마을 — 게임 데이터 (지도, 아이템, 작물, 동물, 요리, 편지)
 
-const T = 32; // 타일 크기(월드 픽셀)
+const T = 32; // 그림(아이콘, 땅 무늬)을 그릴 때 한 칸의 픽셀 크기
 
 // 마당 지도 (30 x 22)
 // . 잔디  = 길  s 밭  w 연못  T 덤불  f 울타리  g 문(울타리)  c 닭장
@@ -31,33 +31,177 @@ const OUT_MAP = [
   'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
 ];
 
-// 집 안 지도 (16 x 12)
-// W 벽  I 안쪽 벽  D 현관  B 침대  O 옷장  Y 라디오  C 조리대  K 가스레인지  R 냉장고
-// E 식탁  L 변기  N 세면대  U 욕조  F 소파  P 화분
-const IN_MAP = [
-  'WWWWWWWWWWWWWWWW',
-  'WBB.O.Y...CCKKRW',
-  'WBB............W',
-  'W.........EE...W',
-  'W.............PW',
-  'W..............W',
-  'W.........IIIIIW',
-  'W.........IL..NW',
-  'W..............W',
-  'W.FFF.....I..UUW',
-  'WP........I..UUW',
-  'WWWWWWWDDWWWWWWW',
-];
+const MAPS = { out: { rows: OUT_MAP, w: OUT_MAP[0].length, h: OUT_MAP.length } };
 
-const MAPS = {
-  out: { rows: OUT_MAP, w: OUT_MAP[0].length, h: OUT_MAP.length,
-    solid: 'TfcHMSAl' },
-  in: { rows: IN_MAP, w: IN_MAP[0].length, h: IN_MAP.length,
-    solid: 'WIBOYCKREPLNUF' },
+// 우리(동물 울타리) 안쪽 — 동물이 돌아다니는 곳 (단위: 칸, 동물 크기만큼 더 안쪽으로 들어가요)
+const PEN = { x0: 19.75, x1: 28.25, z0: 9.2, z1: 12.25 };
+
+// ================= 집 구조 =================
+// 집 주인이 그려 준 그림대로 만든 집이에요.
+// plan: 집을 위에서 내려다본 칸 지도예요. 한 칸 = 1m(아린이 키가 약 1m). 왼쪽 위가 (0, 0)이에요.
+//   같은 글자끼리 한 방이 되고, 글자가 바뀌는 곳에 벽이 생겨요. 공백(' ')은 집 바깥이에요.
+// rooms: 글자마다 방 이름, 바닥(wood, wood2, tile, bath, carpet, stone), 벽지 색
+// open: 벽 없이 트여 있는 방끼리 (두 글자). 'HL'이면 복도와 거실 사이에 벽이 없어요.
+// doors: 방과 방 사이의 문. { x, z, side } = (x, z) 칸의 어느 쪽 벽인지 (N 위, S 아래, W 왼쪽, E 오른쪽)
+// entrance: 마당으로 나가는 현관문 (집 바깥쪽 벽에 있어야 해요)
+// onWalls: 벽에 붙이는 창문(window), 시계(clock), 그림(picture). side 쪽 벽의 방 안쪽 면에 붙어요.
+// furniture: { type, x, z, face } — (x, z)는 가구의 왼쪽 위 칸, face는 가구 앞면이 보는 쪽 (기본 S).
+//   크기는 FURNI에 있어요. face가 E나 W면 가로와 세로가 바뀌어요. w, d로 크기를, color로 색을 바꿀 수 있어요.
+//   who를 쓰면 다른 식구의 침대예요(아린이는 아린방 침대에서 자요). use: ''이면 아무 일도 안 해요.
+const HOUSE = {
+  plan: [
+    '          LLLLLL      ',
+    '          LLLLLL      ',
+    '  SSS AAA LLLLLL      ',
+    '  SSS AAA LLLLLL      ',
+    '  SSS AAA LLLLLL      ',
+    '  SSS AAA LLLLLLMMMMMM',
+    'CCHHHHHHHHLLLLLLMMMMMM',
+    'CCHHHHHHHHLLLLLLMMMMMM',
+    'CC TTT  EE KKKKKMMMMMM',
+    'CC TTT  EE KKKKKMMMMMM',
+    '   TTT     KKKKKUUURRD',
+    '           BBBBBUUURRD',
+    '           BBBBBUUURRD',
+  ],
+  rooms: {
+    S: { name: '석원방', floor: 'wood', wall: '#DCEBFA' },
+    A: { name: '아린방', floor: 'carpet', wall: '#FBE0E8' },
+    C: { name: '창고', floor: 'stone', wall: '#E9E1D3' },
+    H: { name: '복도', floor: 'wood2', wall: '#F4EBDD' },
+    T: { name: '화장실', floor: 'bath', wall: '#D6EEF7' },
+    E: { name: '현관', floor: 'stone', wall: '#F1E6D4' },
+    L: { name: '거실', floor: 'wood2', wall: '#E4F2D8' },
+    K: { name: '부엌', floor: 'tile', wall: '#FFF1C9' },
+    B: { name: '욕실', floor: 'bath', wall: '#D2ECF2' },
+    M: { name: '안방', floor: 'wood', wall: '#F3E4D0' },
+    U: { name: '세탁실', floor: 'tile', wall: '#E3EEF4' },
+    R: { name: '화장실', floor: 'bath', wall: '#D6EEF7' },
+    D: { name: '옷장', floor: 'wood', wall: '#F2E2EC' },
+  },
+  open: ['HL', 'EH', 'LK'],
+  doors: [
+    { x: 3, z: 5, side: 'S' },    // 석원방 - 복도
+    { x: 7, z: 5, side: 'S' },    // 아린방 - 복도
+    { x: 1, z: 6, side: 'E' },    // 창고 - 복도
+    { x: 4, z: 8, side: 'N' },    // 화장실 - 복도
+    { x: 16, z: 6, side: 'W' },   // 안방 - 거실
+    { x: 11, z: 11, side: 'N' },  // 욕실 - 부엌
+    { x: 16, z: 10, side: 'N' },  // 세탁실 - 안방
+    { x: 19, z: 10, side: 'N' },  // 화장실 - 안방
+    { x: 21, z: 10, side: 'N' },  // 옷장 - 안방
+  ],
+  entrance: { x: 8, z: 9, side: 'S' },
+  onWalls: [
+    { type: 'window', x: 2, z: 2, side: 'N' },
+    { type: 'picture', x: 2, z: 4, side: 'W' },
+    { type: 'window', x: 7, z: 2, side: 'N' },
+    { type: 'picture', x: 8, z: 4, side: 'E' },
+    { type: 'window', x: 0, z: 7, side: 'W' },
+    { type: 'window', x: 3, z: 9, side: 'W' },
+    { type: 'window', x: 11, z: 0, side: 'N' },
+    { type: 'clock', x: 12, z: 0, side: 'N' },
+    { type: 'window', x: 13, z: 0, side: 'N' },
+    { type: 'window', x: 15, z: 1, side: 'E' },
+    { type: 'picture', x: 10, z: 4, side: 'W' },
+    { type: 'window', x: 11, z: 9, side: 'W' },
+    { type: 'window', x: 11, z: 12, side: 'W' },
+    { type: 'window', x: 17, z: 5, side: 'N' },
+    { type: 'picture', x: 20, z: 5, side: 'N' },
+    { type: 'window', x: 21, z: 6, side: 'E' },
+    { type: 'window', x: 21, z: 11, side: 'E' },
+  ],
+  furniture: [
+    // 아린방
+    { type: 'bed', x: 6, z: 2 },
+    { type: 'radio', x: 7, z: 2 },
+    { type: 'desk', x: 8, z: 3, face: 'W' },
+    { type: 'rug', x: 6, z: 4, w: 2, d: 2, color: '#F7C7D4' },
+    { type: 'plant', x: 8, z: 5 },
+    // 석원방
+    { type: 'bed', x: 2, z: 2, who: '석원이', color: '#8FD19E' },
+    { type: 'bookshelf', x: 3, z: 2 },
+    { type: 'lamp', x: 4, z: 3 },
+    { type: 'rug', x: 2, z: 4, w: 2, d: 1, color: '#BFE3F5' },
+    { type: 'drawer', x: 4, z: 5 },
+    // 창고
+    { type: 'shelf', x: 0, z: 7, face: 'E' },
+    { type: 'boxes', x: 0, z: 6 },
+    { type: 'boxes', x: 0, z: 9 },
+    // 화장실 (현관 옆)
+    { type: 'toilet', x: 3, z: 8 },
+    { type: 'washbasin', x: 5, z: 8 },
+    { type: 'mat', x: 4, z: 9, w: 1, d: 1, color: '#BFE3F5', color2: '#FFFFFF' },
+    // 현관
+    { type: 'shoes', x: 9, z: 9, face: 'W' },
+    { type: 'mat', x: 8, z: 9, w: 1, d: 1 },
+    // 거실
+    { type: 'tv', x: 10, z: 1, face: 'E' },
+    { type: 'sofa', x: 15, z: 0, face: 'W', w: 4 },
+    { type: 'rug', x: 11, z: 1, w: 3, d: 2, color: '#BFE3F5' },
+    { type: 'plant', x: 10, z: 0 },
+    { type: 'plant', x: 15, z: 4 },
+    // 부엌 (식탁)
+    { type: 'table', x: 11, z: 8 },
+    { type: 'counter', x: 12, z: 10, face: 'N' },
+    { type: 'stove', x: 13, z: 10, face: 'N' },
+    { type: 'counter', x: 14, z: 10, face: 'N' },
+    { type: 'fridge', x: 15, z: 10, face: 'N' },
+    // 욕실
+    { type: 'washbasin', x: 12, z: 12, face: 'N' },
+    { type: 'bathtub', x: 13, z: 12, face: 'N' },
+    { type: 'shower', x: 15, z: 12, face: 'N' },
+    { type: 'mat', x: 11, z: 12, w: 1, d: 1, color: '#BFE3F5', color2: '#FFFFFF' },
+    // 안방 (아래쪽은 세탁실·화장실·옷장으로 가는 통로)
+    { type: 'bed', x: 19, z: 5, w: 2, d: 2, who: '안방', color: '#9EC9FF' },
+    { type: 'lamp', x: 18, z: 5 },
+    { type: 'drawer', x: 21, z: 5 },
+    { type: 'plant', x: 16, z: 5 },
+    { type: 'rug', x: 17, z: 7, w: 3, d: 2, color: '#F3D9B5' },
+    { type: 'drawer', x: 21, z: 8, face: 'W' },
+    // 세탁실
+    { type: 'washer', x: 17, z: 10 },
+    { type: 'washer', x: 18, z: 10 },
+    { type: 'boxes', x: 18, z: 12 },
+    // 화장실 (안방 옆)
+    { type: 'toilet', x: 20, z: 10 },
+    { type: 'washbasin', x: 19, z: 12, face: 'N' },
+    { type: 'shower', x: 20, z: 12, face: 'N' },
+    // 옷장
+    { type: 'wardrobe', x: 21, z: 12, w: 1, face: 'N' },
+  ],
 };
 
-// 우리(동물 울타리) 안쪽 범위 — 동물이 돌아다니는 곳
-const PEN = { x0: 20 * T + 12, x1: 27 * T - 12, y0: 9 * T + 14, y1: 12 * T - 6 };
+// 가구 목록 — n 이름, w·d 크기(앞면이 S일 때 가로·세로 칸), h 높이, use 할 수 있는 일
+// use: bed 잠, closet 옷장, radio 라디오, tv 텔레비전, cook 요리, eat 냉장고, table 식탁, toilet 변기,
+//      wash 손 씻기, bath 목욕, shower 샤워, sofa 쉬기, pot 화분, desk 일기, books 책, laundry 빨래, store 창고
+const FURNI = {
+  bed:       { n: '침대', w: 1, d: 2, h: 0.8, use: 'bed' },
+  wardrobe:  { n: '옷장', w: 2, d: 1, h: 1.8, use: 'closet' },
+  drawer:    { n: '서랍장', w: 1, d: 1, h: 1.0 },
+  desk:      { n: '책상', w: 2, d: 1, h: 0.9, use: 'desk' },
+  bookshelf: { n: '책장', w: 2, d: 1, h: 1.9, use: 'books' },
+  radio:     { n: '라디오', w: 1, d: 1, h: 0.95, use: 'radio' },
+  tv:        { n: '텔레비전', w: 2, d: 1, h: 1.3, use: 'tv' },
+  sofa:      { n: '소파', w: 2, d: 1, h: 0.85, use: 'sofa' },
+  table:     { n: '식탁', w: 2, d: 1, h: 0.8, use: 'table' },
+  chair:     { n: '의자', w: 1, d: 1, h: 0.9 },
+  counter:   { n: '싱크대', w: 1, d: 1, h: 0.95, use: 'cook' },
+  stove:     { n: '가스레인지', w: 1, d: 1, h: 0.95, use: 'cook' },
+  fridge:    { n: '냉장고', w: 1, d: 1, h: 1.8, use: 'eat' },
+  toilet:    { n: '변기', w: 1, d: 1, h: 0.8, use: 'toilet' },
+  washbasin: { n: '세면대', w: 1, d: 1, h: 1.0, use: 'wash' },
+  bathtub:   { n: '욕조', w: 2, d: 1, h: 0.6, use: 'bath' },
+  shower:    { n: '샤워기', w: 1, d: 1, h: 2.0, use: 'shower' },
+  washer:    { n: '세탁기', w: 1, d: 1, h: 0.95, use: 'laundry' },
+  plant:     { n: '화분', w: 1, d: 1, h: 1.0, use: 'pot' },
+  lamp:      { n: '스탠드', w: 1, d: 1, h: 1.5 },
+  shoes:     { n: '신발장', w: 1, d: 1, h: 0.95 },
+  rug:       { n: '러그', w: 2, d: 2, h: 0.02 },
+  mat:       { n: '발매트', w: 1, d: 1, h: 0.02 },
+  shelf:     { n: '창고 선반', w: 2, d: 1, h: 1.6, use: 'store' },
+  boxes:     { n: '상자', w: 1, d: 1, h: 0.75 },
+};
 
 // ---------- 아이템 ----------
 // t: seed 씨앗 / crop 작물 / fruit 과일 / animal 동물 생산물 / feed 사료 / dish 요리
@@ -168,12 +312,12 @@ const LETTER_EXTRA = [
 
 // ---------- 도움말 ----------
 const TUTORIAL = [
-  { t: '현관(아래쪽 문)으로 나가 마당을 둘러봐요', k: 'out' },
+  { t: '현관문으로 나가 마당을 둘러봐요', k: 'out' },
   { t: '밭 앞에 서서 A 버튼으로 씨앗을 심어요', k: 'planted' },
   { t: '심은 씨앗 앞에서 A 버튼으로 물을 줘요', k: 'watered' },
   { t: '울타리 안 동물에게 먹이를 줘요', k: 'fed' },
   { t: '집 옆 우편함의 편지를 읽어요', k: 'letters' },
   { t: '오른쪽 아래 개굴 상점에 가 봐요', k: 'shop' },
-  { t: '집 부엌(가스레인지)에서 요리해요', k: 'cooked' },
+  { t: '집 부엌의 가스레인지에서 요리해요', k: 'cooked' },
   { t: '밤이 되면 침대에서 푹 자요', k: 'slept' },
 ];

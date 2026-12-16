@@ -889,6 +889,22 @@ const Art = (() => {
       c.fillStyle = '#C9962E'; for (const [x, y] of [[-3, -8], [2, -7], [5, -8.5], [-6, -6.6]]) { ell(c, x, y, 1.4, 0.9); c.fill(); }
       c.fillStyle = '#A8804F'; c.font = 'bold 7px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FEED', 0, 4);
     },
+    // 말풍선용 감정 아이콘
+    emo_toilet(c) {
+      c.beginPath(); c.moveTo(-3, -12); c.quadraticCurveTo(7, 1, -3, 11); c.quadraticCurveTo(-13, 1, -3, -12); c.closePath(); paint(c, '#5FB2EE', '#2F7FC0', 1.2);
+      c.fillStyle = 'rgba(255,255,255,0.7)'; ell(c, -6, 2, 1.6, 3, 0.3); c.fill();
+      rr(c, 7, -12, 4.6, 14, 2.3); c.fillStyle = '#E8505B'; c.fill();
+      circ(c, 9.3, 7.5, 2.6); c.fill();
+    },
+    emo_sleep(c) {
+      c.strokeStyle = '#4A6FD0'; c.lineWidth = 2.6; c.lineCap = 'round'; c.lineJoin = 'round';
+      const z = (x, y, s) => { c.beginPath(); c.moveTo(x - s, y - s); c.lineTo(x + s, y - s); c.lineTo(x - s, y + s); c.lineTo(x + s, y + s); c.stroke(); };
+      z(-4, 4, 6.5); c.lineWidth = 2; z(8, -8, 4);
+    },
+    emo_dirty(c) {
+      c.strokeStyle = '#7BAF3A'; c.lineWidth = 2.6; c.lineCap = 'round';
+      for (const dx of [-7, 0, 7]) { c.beginPath(); c.moveTo(dx, 11); c.quadraticCurveTo(dx - 5, 5, dx, -1); c.quadraticCurveTo(dx + 5, -6, dx, -12); c.stroke(); }
+    },
     fried_egg(c) { plate(c); c.fillStyle = '#FFFFFF'; for (const [x, y, r] of [[-4, 3, 6], [3, 4, 6.5], [0, 0, 6]]) { circ(c, x, y, r); c.fill(); } circ(c, 0, 2.5, 3.6); paint(c, '#FFC22E', '#F0A01E', 1); c.fillStyle = 'rgba(255,255,255,0.7)'; circ(c, -1, 1.5, 1); c.fill(); },
     bread(c) { rr(c, -12, -6, 24, 16, 7); paint(c, '#E8A860', '#B97733', 1.2); ell(c, 0, -6, 11, 5); paint(c, '#F2BE7A', '#B97733', 1.2); c.strokeStyle = '#B97733'; c.lineWidth = 1.2; for (const x of [-5, 0, 5]) { c.beginPath(); c.moveTo(x - 1.5, -8); c.lineTo(x + 1.5, -4); c.stroke(); } },
     pancake(c) {
