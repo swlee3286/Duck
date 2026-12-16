@@ -1423,7 +1423,7 @@
     tap('btnB2', () => cry(1));
     tap('btnDuo', () => setDuo(!G.duo));
     for (const [id, on] of [['mSolo', false], ['mDuo', true]]) {
-      $(id).addEventListener('click', e => { Snd.init(); G.wantDuo = on; showTitle(); if (e.detail) e.currentTarget.blur(); });
+      $(id).addEventListener('click', e => { if (!G.gl) return; Snd.init(); G.wantDuo = on; showTitle(); if (e.detail) e.currentTarget.blur(); });
     }
     tap('btnBag', () => { if (!blocked()) openPanel('bag'); });
     tap('btnDiary', () => { if (!blocked()) openPanel('diary'); });
@@ -1526,7 +1526,7 @@
     G.gl = World.init($('cv'), $('ovl'), { shopOpen: () => !!S && shopOpen() });
     if (!G.gl) {
       $('title').hidden = false;
-      $('btnContinue').hidden = true; $('btnNew').hidden = true;
+      $('btnContinue').hidden = true; $('btnNew').hidden = true; $('mSolo').parentElement.hidden = true;
       $('saveInfo').textContent = '이 브라우저에서는 3D 화면을 열 수 없어요. 크롬이나 사파리 같은 다른 브라우저에서 열어 주세요.';
       return;
     }
