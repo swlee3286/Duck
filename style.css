@@ -119,6 +119,7 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
   font-size: 15px; box-shadow: var(--shadow); animation: pop 0.25s ease-out; transition: opacity 0.4s, transform 0.4s; text-align: center;
 }
 .toast.out { opacity: 0; transform: translateY(-8px); }
+.screen.duo .toasts { top: calc(var(--st) + 96px); }
 @keyframes pop { from { transform: scale(0.8); opacity: 0; } }
 
 /* 아래쪽: 조이스틱, 도구, 행동 버튼 */
@@ -210,6 +211,7 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
   .screen.duo .knob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
   .screen.duo .round.b { display: none; }
   .screen.duo .round.a { width: 60px; height: 60px; font-size: 24px; }
+  .screen.duo .toasts { top: calc(var(--st) + 156px); }
 }
 
 /* 대화창 */
@@ -303,12 +305,12 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
 
 /* 시작 화면 */
 .title {
-  position: absolute; z-index: 6; inset: 0; display: grid; align-items: center; justify-items: end;
+  position: absolute; z-index: 6; inset: 0; display: grid; align-items: start; justify-items: end; overflow-y: auto; overscroll-behavior: contain;
   padding: calc(var(--st) + 16px) calc(var(--sr) + clamp(16px, 6vw, 90px)) calc(var(--sb) + 16px) calc(var(--sl) + 16px);
   background: linear-gradient(90deg, rgba(40, 36, 20, 0) 30%, rgba(40, 36, 20, 0.18));
 }
 .tcard {
-  width: min(400px, 100%); background: rgba(255, 252, 244, 0.95); color: var(--ink);
+  margin-block: auto; width: min(400px, 100%); background: rgba(255, 252, 244, 0.95); color: var(--ink);
   border-radius: 26px; padding: 26px 24px 18px; text-align: center; box-shadow: 0 18px 50px rgba(40, 32, 10, 0.28);
 }
 .tcard h1 { margin: 0; font-size: clamp(30px, 6vw, 38px); line-height: 1.1; color: var(--green); }
@@ -341,8 +343,39 @@ claude-header.top .sp { flex: 1; pointer-events: none; }
 .tcard small { display: block; margin-top: 10px; font-size: 13px; color: var(--ink2); }
 .tcard small:empty { display: none; }
 @media (max-width: 699px) {
-  .title { justify-items: center; align-items: end; background: linear-gradient(180deg, rgba(40, 36, 20, 0) 35%, rgba(40, 36, 20, 0.22)); }
-  .tcard { padding: 22px 18px 16px; }
+  .title { justify-items: center; background: linear-gradient(180deg, rgba(40, 36, 20, 0) 35%, rgba(40, 36, 20, 0.22)); }
+  .tcard { margin-block: auto 0; padding: 22px 18px 16px; }
+}
+/* 낮은 화면 (휴대폰 가로 등): 조작 버튼을 한 줄로 작게, 시작 화면은 짧게 */
+@media (max-height: 540px) {
+  .ctrl { bottom: calc(var(--sb) + 8px); gap: 6px 10px; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: ". hint ." "stick dock ab"; }
+  .screen.duo .ctrl { grid-template-columns: auto auto minmax(0, 1fr) auto auto; grid-template-areas: ". . hint . ." "stick ab dock stick2 ab2"; }
+  .stick, .screen.duo .stick { width: 92px; height: 92px; }
+  .knob, .screen.duo .knob { width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+  .round.a, .screen.duo .round.a { width: 58px; height: 58px; font-size: 22px; }
+  .round.b { width: 46px; height: 46px; font-size: 16px; margin-bottom: 12px; }
+  .dock { gap: 4px; padding: 4px; }
+  .tool { min-height: 40px; padding: 2px 10px; font-size: 14px; }
+  .tool img { width: 24px; height: 24px; }
+  .tool.ico, .tool.duo { width: 40px; min-height: 40px; padding: 0; justify-content: center; }
+  .tool .lbl, .tool.duo em { display: none; }
+  .hint { padding: 4px 14px; font-size: 13px; }
+  .needsBox.duo { flex-direction: row; width: min(100%, 470px); }
+  .needsBox.duo .needs { width: auto; flex: 1 1 0; }
+  .needs { padding: 5px 10px; gap: 2px 10px; }
+  .need { font-size: 12px; }
+  .toasts, .screen.duo .toasts { top: calc(var(--st) + 76px); }
+  .title { padding-top: calc(var(--st) + 10px); padding-bottom: calc(var(--sb) + 10px); }
+  .tcard { margin-block: auto; padding: 14px 18px 12px; }
+  .tcard h1 { font-size: 26px; }
+  .tcard .sub { margin: 2px 0 10px; font-size: 14px; }
+  .howto { display: none; }
+  .mode { margin-bottom: 10px; }
+  .mode button { min-height: 38px; font-size: 15px; }
+  .tbtns .go { min-height: 44px; font-size: 17px; }
+}
+@media (max-height: 540px) and (max-width: 799px) {
+  .screen.duo .round.b { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .need.bad b, .dbtns .more, .toast { animation: none; }

@@ -81,7 +81,7 @@
       animals: [mkAnimal('chicken', names), mkAnimal('chicken', names), mkAnimal('cow', names), mkAnimal('pig', names), mkAnimal('pig', names)],
       names,
       acc: { owned: ['none', 'bow', 'ribbon'], wear: 'bow' },
-      stats: { out: 0, planted: 0, watered: 0, fed: 0, letters: 0, shop: 0, cooked: 0, slept: 0, pets: 0, wash: 0, earned: 0, harvest: {}, dishes: {} },
+      stats: { out: 0, planted: 0, watered: 0, fed: 0, letters: 0, shop: 0, cooked: 0, slept: 0, pets: 0, wash: 0, earned: 0, hi5: 0, harvest: {}, dishes: {} },
       letter: { unread: true, n: 0 },
       weather: 'sun', scene: 'in', px: null, pz: null, rot: 0,
       music: false, washDue: 0, intro: false,
@@ -445,10 +445,12 @@
     if (!p.warned.paddle) { p.warned.paddle = true; ptoast('첨벙첨벙! 물놀이를 하면 깨끗해져요'); }
     busy('paddle', 0.5);
   }
-  // 아린이는 꽥, 하린이는 꿀꿀
+  // 아린이는 꽥, 하린이는 꿀꿀. 둘이 가까이에서 거의 같이 울면 하이파이브!
   function quack() {
     const p = G.p;
     if (p.busy) return;
+    if (G.duo && highFive(p)) return;
+    p.cryT = G.t;
     p.quackT = 0.35; p.flapT = 0.45;
     if (p === P2) Snd.oink(); else Snd.quack();
     World.float(p === P2 ? '꿀꿀!' : '꽥!', p.x + Math.sin(p.rot) * 0.3, (p.y || 0) + 1.3, p.z + Math.cos(p.rot) * 0.3);
@@ -456,6 +458,21 @@
       const r = G.art[i];
       if (r && !r.hop && Math.hypot(a.x - p.x, a.z - p.z) < 3.4) r.hv = 3;
     });
+  }
+  function highFive(p) {
+    const o = otherOf(p);
+    if (o.busy || p.swim || o.swim || !(G.t - (o.cryT || -9) < 0.9) || Math.hypot(o.x - p.x, o.z - p.z) > 1.6) return false;
+    o.cryT = -9; p.cryT = -9;
+    const mx = (p.x + o.x) / 2, mz = (p.z + o.z) / 2, y = Math.max(p.y || 0, o.y || 0);
+    p.rot = Math.atan2(o.x - p.x, o.z - p.z); o.rot = Math.atan2(p.x - o.x, p.z - o.z);
+    for (const q of [p, o]) { q.happyT = 1.6; q.flapT = 0.7; q.quackT = 0.3; }
+    World.burst('heart', mx, y + 1.1, mz, 8);
+    World.burst('spark', mx, y + 0.9, mz, 8);
+    World.float('하이파이브!', mx, y + 1.7, mz);
+    Snd.quack(); Snd.oink(); Snd.chime();
+    S.stats.hi5 = (S.stats.hi5 || 0) + 1;
+    if (S.stats.hi5 === 1) toast('아린이와 하린이가 하이파이브! 가까이에서 같이 울면 또 할 수 있어요');
+    return true;
   }
   function readLetter() {
     if (!S.letter.unread) { say('우편함', '편지가 없어요. 새 편지는 내일 아침에 와요.'); return; }
@@ -633,8 +650,9 @@
   // 자기 침대에서 자요. 푹 자면 밤이 지나가서 친구도 함께 아침을 맞아요.
   function goSleep(full) {
     closePanel();
-    const me = G.p, f = G.bedF;
-    if (G.fade || actives().some(p => p !== me && p.busy && SLEEPY[p.busy.type])) return;
+    const me = G.p, f = G.bedF, o = actives().find(p => p !== me && p.busy && SLEEPY[p.busy.type]);
+    if (o) { ptoast(`${josa(o.called, '이', '가')} 벌써 자고 있어요. 곧 아침이 와요`); return; }
+    if (G.fade) return;
     Snd.snore();
     busy('sleep', 1.6, () => {
       if (full) for (const p of actives()) if (p !== me) finishBusy(p);
@@ -1041,7 +1059,7 @@
       h += '<h3>동물 친구</h3>' + S.animals.map(a => row('ani_' + a.kind, esc(a.name), `${ANIMALS[a.kind].n} · ${a.ready ? '선물이 준비됐어요!' : a.fed ? '배불러요' : '배고파요'}`,
         `<span class="hearts" aria-label="하트 ${a.love}개">${'♥'.repeat(a.love)}<i>${'♥'.repeat(10 - a.love)}</i></span>`, '')).join('');
       h += '<h3>수확 기록</h3><div class="chips">' + Object.keys(CROPS).map(k => `<span>${iconImg(k)}${ITEMS[k].n} ${S.stats.harvest[k] || 0}</span>`).join('') + '</div>';
-      h += `<h3>생활 기록</h3><p class="note">푹 잔 밤 ${S.stats.slept}번 · 손 씻기 ${S.stats.wash}번 · 쓰다듬기 ${S.stats.pets}번 · 읽은 편지 ${S.stats.letters}통</p>`;
+      h += `<h3>생활 기록</h3><p class="note">푹 잔 밤 ${S.stats.slept}번 · 손 씻기 ${S.stats.wash}번 · 쓰다듬기 ${S.stats.pets}번 · 읽은 편지 ${S.stats.letters}통${S.stats.hi5 ? ` · 하이파이브 ${S.stats.hi5}번` : ''}</p>`;
       return h;
     },
     bed() {
@@ -1062,11 +1080,13 @@
         <li><b>태블릿</b> 왼쪽 조이스틱과 노란 버튼은 아린이, 오른쪽 조이스틱과 분홍 버튼은 하린이예요.</li>
         <li>둘은 언제나 같은 곳에 있어요. 한 명이 문을 지나면 함께 들어가고, 너무 멀리 떨어지면 더 못 가요.</li>
         <li>코인, 가방, 밭과 동물은 함께 써요. 기력·배부름·화장실·청결은 각자 따로예요.</li>
-        <li>한 명이 침대에서 푹 자면 밤이 지나가서 둘 다 아침을 맞아요.</li></ul>
+        <li>한 명이 침대에서 푹 자면 밤이 지나가서 둘 다 아침을 맞아요.</li>
+        <li>둘이 가까이 서서 거의 같이 꽥, 꿀꿀 하면 하이파이브를 해요!</li></ul>
         <h3>아린이네 집</h3><ul class="list">
         <li>현관으로 들어오면 복도가 거실과 부엌으로 이어져요. 복도 위쪽에 석원방과 아린방, 맨 왼쪽에 창고가 있어요.</li>
         <li>아린이는 아린방 침대에서 자요. 세탁실은 부엌 가스레인지 바로 뒤에 있고, 부엌에서 들어가요.</li>
-        <li>화장실은 현관 옆과 안방에 두 곳이에요. 안방 화장실은 안방 오른쪽 통로로만 들어가고, 통로 끝에 옷장이 있어요. 욕조는 부엌 아래 욕실에 있어요.</li></ul>
+        <li>화장실은 현관 옆과 안방에 두 곳이에요. 안방 화장실은 안방 오른쪽 통로로만 들어가고, 샤워기가 있어요. 통로 끝에는 옷장이 있어요.</li>
+        <li>부엌은 넓어요. 위쪽에 식탁, 오른쪽 벽에 싱크대와 가스레인지, 아래쪽 벽에 싱크대와 냉장고가 있어요.</li></ul>
         <h3>하린이네 집 (마당 왼쪽 분홍 지붕)</h3><ul class="list">
         <li>방이 두 개인 투룸 집이에요. 위쪽에 하린방과 작은방이 나란히 있고, 아래쪽에 거실과 부엌, 오른쪽에 욕조와 샤워기가 있는 화장실이 있어요.</li>
         <li>하린이는 하린방 침대에서 자요. 아린이도 놀러 가서 부엌과 화장실을 쓸 수 있어요.</li></ul>
@@ -1074,7 +1094,7 @@
         <li><b>기력</b> 일하면 줄어요. 침대에서 자거나 소파에서 쉬어요.</li>
         <li><b>배부름</b> 시간이 지나면 줄어요. 냉장고나 식탁에서 먹어요.</li>
         <li><b>화장실</b> 먹고 마시면 차요. 가득 차기 전에 화장실에 가고, 손도 씻어요.</li>
-        <li><b>청결</b> 욕실에서 목욕이나 샤워를 하거나 연못에서 물장구를 쳐요.</li></ul>
+        <li><b>청결</b> 샤워나 목욕을 하거나 연못에서 물장구를 쳐요. 아린이네 샤워기는 안방 화장실에, 욕조는 하린이네 화장실에 있어요.</li></ul>
         <h3>하루</h3><ul class="list">
         <li>시간은 1초에 2분씩 흘러요. 새벽 1시가 넘으면 저절로 잠들어요.</li>
         <li>물을 준 작물만 자라요. 비 오는 날은 물을 안 줘도 돼요.</li>
@@ -1201,7 +1221,7 @@
     if (n.bladder >= 80) return h2 ? '화장실이 급해요! 하린이네 화장실로 가요' : '화장실이 급해요! 현관 옆 화장실이나 안방 화장실로 가요';
     if (n.hunger <= 20) return '배고파요. 부엌 냉장고나 식탁에서 먹어요';
     if (n.energy <= 20) return p === P2 ? '졸려요. 하린이네 집 하린방 침대에서 자거나 소파에서 쉬어요' : '졸려요. 아린방 침대에서 자거나 거실 소파에서 쉬어요';
-    if (n.hygiene <= 20) return h2 ? '꼬질꼬질해요. 하린이네 화장실에서 목욕하거나 샤워해요' : '꼬질꼬질해요. 욕실에서 목욕하거나 샤워해요';
+    if (n.hygiene <= 20) return h2 ? '꼬질꼬질해요. 하린이네 화장실에서 목욕하거나 샤워해요' : '꼬질꼬질해요. 안방 화장실에서 샤워하거나 연못에서 물장구를 쳐요';
     return '';
   }
   function updateHint() {
@@ -1337,7 +1357,7 @@
   }
   function introDialog() {
     say('아린', '꽥! 안녕? 나는 노란 오리 아린이야. 우리 집에 온 걸 환영해!');
-    say('아린', '집 안에는 내 방(아린방)이랑 석원방, 거실, 부엌, 욕실, 안방, 화장실이 있고, 마당에는 밭이랑 동물 친구들, 연못이 있어. 울타리 안에는 닭이랑 소, 돼지들이 살아.');
+    say('아린', '집 안에는 내 방(아린방)이랑 석원방, 거실, 넓은 부엌, 안방, 화장실이 있고, 마당에는 밭이랑 동물 친구들, 연못이 있어. 울타리 안에는 닭이랑 소, 돼지들이 살아.');
     say('아린', '조이스틱이나 방향키로 걷고, A 버튼으로 앞에 있는 것과 무엇이든 해 봐. 화면 아래 "할 일"을 따라가면 쉬워!');
   }
   function introHarin() {
@@ -1498,6 +1518,7 @@
         else { p.moving = false; p.vx = p.vz = 0; }
       }
       G.p = P1;
+      separate(dt);
       const asleep = ps.some(p => p.busy && SLEEPY[p.busy.type]);
       if (!G.fade && !asleep) { simulate(dt * TIME_SCALE, false); checkNeeds(); }
     } else for (const p of G.pl) { p.moving = false; p.vx = p.vz = 0; }
@@ -1508,6 +1529,20 @@
     G.hudT -= dt;
     if (G.hudT <= 0) { G.hudT = 0.25; updateHUD(); updateHint(); }
     if (!G.ui.title) { G.saveT += dt; if (G.saveT > 20) { G.saveT = 0; save(false); } }
+  }
+  // 둘이 한자리에 겹치면 천천히 밀어서 떨어뜨려요. 미는 힘이 걷는 것보다 약해서 좁은 복도에서도 비켜 지나갈 수 있어요.
+  // 무언가를 하는 중인 아이는 그대로 두고 다른 아이만 밀어요.
+  function separate(dt) {
+    if (!G.duo || G.fade || (P1.busy && P2.busy)) return;
+    const dx = P2.x - P1.x, dz = P2.z - P1.z, d = Math.hypot(dx, dz);
+    const MIN = 0.5, PUSH = 1.2;
+    if (d >= MIN) return;
+    // 딱 같은 자리면 옆(x쪽)으로 밀어요
+    const nx = d < 1e-3 ? 1 : dx / d, nz = d < 1e-3 ? 0 : dz / d;
+    const k = Math.min(MIN - d, PUSH * dt);
+    const wa = P1.busy ? 0 : P2.busy ? 1 : 0.5;
+    if (wa) [P1.x, P1.z] = World.collide(P1.x - nx * k * wa, P1.z - nz * k * wa, R);
+    if (wa < 1) [P2.x, P2.z] = World.collide(P2.x + nx * k * (1 - wa), P2.z + nz * k * (1 - wa), R);
   }
   let last = 0;
   function frame(now) {
